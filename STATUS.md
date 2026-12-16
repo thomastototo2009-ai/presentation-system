@@ -1,6 +1,6 @@
 # STATUS — Gesture-Controlled 3D Presentation
 
-Updated 16 December 2026
+Updated 17 December 2026
 
 ## Where we are
 
@@ -11,26 +11,23 @@ Updated 16 December 2026
   - In the room test, all gestures were detected.
   - To reset between gestures, Thomas opens both hands until the status shows **Idle**.
 - **Phase 2 full journey approved and merged.** Thomas approved the visual direction (PR #2) and then the full 21-stop journey, which was merged into `main` through [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6).
-- **Six transcription checkpoints built, awaiting Thomas's approval.** They are on branch `phase2/transcription-checkpoints`, unmerged. They take the journey to 33 stops.
-  - Each checkpoint freezes the picture and shows a question with lettered options for phone answers. **next** reveals the correct option with a one-line explanation.
-  - A new scene shows transcription factors binding the real HBB promoter boxes.
-  - The questions are adapted from HHMI BioInteractive (CC BY-NC-SA 4.0, recorded in [visual/CREDITS.md](visual/CREDITS.md)).
-  - Review: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#transcription-checkpoints-new-for-approval).
-  - The journey:
-    - opening: human body → blood vessels → blood flow;
-    - the approved red cell → haemoglobin → sequence section;
-    - closing: erythroblast in bone marrow → DNA → transcription → mRNA export → translation → haemoglobin;
-    - five interactive question stops.
-  - Stills, video and 12 judgement items are in [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md).
-  - **Stage-advance fix.** Thomas found that one press of next flew on through the stops to the end. **One input now moves exactly one stop and holds there.** Details are under the Phase 2 handoff below.
+- **The approved question set is built, awaiting Thomas's retest.** It is on branch `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)), unmerged. The journey now has 38 stops.
+  - Thomas approved all 11 questions (Q-A1 to Q-A5, Q-B1 to Q-B6). Every one is multiple choice: the picture freezes, the card shows options A–D, and **next** reveals the correct option and its reveal line.
+  - **One shared file is the single source of truth:** `visual/content/questions.json`, read through `visual/content/questions.mjs`. Phones get `studentView` (no key); `revealView` is released only at the reveal stop.
+  - Both pairing questions are kept as a callback: Q-A3 (DNA to DNA) and Q-B5 (DNA to mRNA). Q-A5 shows a full codon chart.
+  - A scene shows transcription factors binding the real HBB promoter boxes (Q-B2).
+  - Q-B1 to Q-B6 are adapted from HHMI BioInteractive (CC BY-NC-SA 4.0, recorded in [visual/CREDITS.md](visual/CREDITS.md)).
+  - Review: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#questions-approved-set-for-retest).
+  - **Stage-advance fix (merged in PR #6).** One input moves exactly one stop and holds there. Thomas retested and confirmed it.
 
-- **Integration is on `integration/journey-rooms`, awaiting Thomas’s retest.** The 21-stop audience scene uses the vendored r187 renderer unchanged. The presenter controls it through `applyState`. The five questions hold the view and support hands-up answers offline. A separate Worker build supports phone answering. Public deployment is pending approval.
+- **Integration (PR #7) is merged into `main`.** Codex connected presenter controls to the 21-stop journey and added optional private phone answering.
+  - The 21-stop audience scene uses the vendored r187 renderer unchanged. The presenter controls it through `applyState`. The five questions hold the view and support hands-up answers offline. A separate Worker build supports phone answering. Public deployment is pending approval.
 - **Automated integration checks** passed on the M4. Two 1080p runs averaged 60.0 and 59.9 browser frames/s with synthetic devices. The second run reduced internal resolution to 1486 × 836 and dipped to 8 tracking fps. A later six-stop run dipped to 6 tracking fps. Check tracking under real load. Gesture replay drove the real model. A two-minute synthetic teaching sequence caused zero navigations. The local 12-student Worker trial covered reconnect, duplicate rejection, reveal and network loss. See [scope and limits](INTEGRATION.md).
 
 ## Next actions
 
-1. **Thomas** retests the transcription checkpoints on `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)). The branch stays unmerged until he approves.
-2. **Codex** connects the room to the shared question file, raises the stage cap and updates the journey tests. See [visual/content/README](visual/README.md#shared-question-file). Phase 2 deliberately did not touch `web/`, `room/` or `server.js`.
+1. **Thomas** retests the 11 approved questions on `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)). The branch stays unmerged until Thomas approves.
+2. **Codex** connects the room to the shared question file, raises the stage cap from 21 to 38, drops the duplicate options overlay and updates the journey tests. See [the Codex notes](visual/README.md#for-codex-shared-questions). Until then the root `npm test` fails in `tests/journey.test.js` on this branch. Phase 2 deliberately did not touch `web/`, `room/` or `server.js`.
 3. **Thomas** reviews the proposed choices and authorises an isolated cloud preview for the mobile-data trial.
 4. **Thomas** retests on extended displays with real hands and speech, a physical Wi-Fi-off cold start and mobile-data phones. Record results against the [integration checklist](INTEGRATION.md) and [room sheet](PHASE1.md).
    - The offline mock lesson must show no accidental movement or navigation during walking and natural teaching, no noticeable stutter and no presenter controls on the audience screen.
@@ -48,11 +45,9 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
 
 ## Phase 2 handoff
 
-- **33 stops**, listed in [visual/README.md](visual/README.md#the-33-stops):
-  - 5 open question stops;
-  - 6 checkpoints, each followed by its reveal stop.
+- **38 stops** on the questions branch, listed in [visual/README.md](visual/README.md#the-38-stops): 16 scene stops and 11 questions, each a question stop followed by its reveal stop.
   
-  At every question or checkpoint the picture freezes and a card appears; the next advance reveals the answer.
+  At every question the picture freezes and the card shows options A–D; the next advance reveals the answer.
 - **Asset licences** are recorded beside each asset:
   - PDB 2DN1 and 1BNA: CC0;
   - BodyParts3D 4.0: CC BY 4.0, **attribution required on the credits slide**;
@@ -61,7 +56,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
-- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution).
+- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The 38-stop question version is not yet measured (its only run was on battery, capped at 30 fps); re-run on mains power.
 - **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
   - **The cause.**
     - A held key auto-repeats.
@@ -75,11 +70,11 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
     - an `applyState` stage change animates only the leg to that stage, and re-sent identical states never move anything;
     - a jump of several stages, such as Home, End or a non-adjacent stage, cuts to the neighbouring stop and flies only the last leg.
   - **The test** is `npm run test:advance`. It covers the following, and all pass:
-    - next once per stop, with a 10 s hold each, then previous all the way back: 1 → 21 on the merged journey, and 1 → 33 with the checkpoints (64 of 64);
+    - next once per stop, with a 10 s hold each, then previous all the way back: 1 → 21 on the merged journey, and 1 → 38 with the questions (74 of 74);
     - a held key;
     - three quick presses;
     - a mid-flight reversal;
-    - single `applyState` stage changes, each with a 10 s hold: 40 on the merged journey, 64 with the checkpoints;
+    - single `applyState` stage changes, each with a 10 s hold: 40 on the merged journey, 74 with the questions;
     - an `applyState` jump.
 - **Integration.**
   - The page exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})` for every stage.
