@@ -1,8 +1,9 @@
 # Control specification (confirmed by Thomas, 2026-12-16)
 
 ## Gestures
-- **Engage / disengage:** hold left fist closed = control on; release = control off instantly. While disengaged, walking and talking must never move the model.
-- **Rotate:** right-hand pinch and drag.
+- **Engage / disengage (amended 2026-12-16, Thomas approved):** the left-fist clutch governs ROTATE and PAN only. Hold left fist closed = rotate/pan enabled; release = off instantly. Two-handed gestures (zoom, next stage, reset) are self-engaging: they are deliberate shapes with their own hold/dwell and release-to-stop, and do NOT require the fist. While nothing is engaged, walking and talking must never move the model.
+- **Rotate:** left fist held + right-hand pinch and drag.
+- **Pan:** left fist held + right open-palm drag.
 - **Zoom:** two-hand pinch, spread = zoom in, close = zoom out.
 - **Next stage:** palms together, hold ~0.5 s (arming), then open palms. The hold is required so the initial palms-together movement is never misread; a brief palms touch without the hold does nothing. After a stage change, lock out until hands return to a natural/neutral position so stages cannot double-jump.
 - **Previous stage:** NO gesture (Thomas's decision, 2026-12-16 — reverse gestures risk misreading). Previous stage is by voice ("Friday, previous stage") and keyboard backup.
