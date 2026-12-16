@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<title>手勢操作手冊 · Gesture Control Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<!-- ============ PAGE 1 · MOVING THE MODEL ============ -->
+<section class="page" id="p1">
+  <header class="masthead">
+    <div class="brand"><span class="dot"></span>手勢操作手冊<span class="brand-en">Gesture Control Manual</span></div>
+    <div class="folio">01<span> / 03</span></div>
+  </header>
+
+  <div class="intro">
+    <div>
+      <h1>操控模型</h1>
+      <p class="h1-en">Moving the model</p>
+    </div>
+    <div class="lede">
+      <p class="zh">左手握拳就是「離合器」：握住才可旋轉或平移，放開即停。縮放是雙手手勢，毋須握拳。</p>
+      <p class="en">The left fist is the clutch: hold it to rotate or pan, let go to stop. Zoom uses both hands and needs no fist.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <article class="g">
+      <figure data-figure="clutch"></figure>
+      <div class="num">01</div>
+      <h2>握拳離合</h2>
+      <p class="zh">握住左拳，旋轉與平移即啟用；一放開，立即停止。</p>
+      <p class="en">Hold a left fist to enable rotate and pan. Release it and they stop at once.</p>
+    </article>
+    <article class="g">
+      <figure data-figure="rotate"></figure>
+      <div class="num">02</div>
+      <h2>旋轉</h2>
+      <p class="zh">左拳握住，右手拇指與食指捏住，然後拖動。</p>
+      <p class="en">Keep the left fist closed, pinch with the right hand and drag.</p>
+    </article>
+    <article class="g">
+      <figure data-figure="pan"></figure>
+      <div class="num">03</div>
+      <h2>平移</h2>
+      <p class="zh">左拳握住，右手張開手掌，向要移動的方向拖動。</p>
+      <p class="en">Keep the left fist closed, open the right palm and drag.</p>
+    </article>
+    <article class="g">
+      <figure data-figure="zoom"></figure>
+      <div class="num">04</div>
+      <h2>縮放</h2>
+      <p class="zh">雙手同時捏住：拉開放大，合攏縮小。毋須握拳。</p>
+      <p class="en">Pinch with both hands. Spread to zoom in, close to zoom out. No fist needed.</p>
+    </article>
+  </div>
+
+  <footer class="foot">
+    <span>3D 教學簡報系統 · Presentation System</span>
+    <span>手勢只在 MacBook 鏡頭前的手勢區生效 · Gestures work only in the gesture zone</span>
+  </footer>
+</section>
+
+<!-- ============ PAGE 2 · STAGES AND RESET ============ -->
+<section class="page" id="p2">
+  <header class="masthead">
+    <div class="brand"><span class="dot"></span>手勢操作手冊<span class="brand-en">Gesture Control Manual</span></div>
+    <div class="folio">02<span> / 03</span></div>
+  </header>
+
+  <div class="intro">
+    <div>
+      <h1>切換階段與重設</h1>
+      <p class="h1-en">Stages and reset</p>
+    </div>
+    <div class="lede">
+      <p class="zh">前進只有一個手勢：先合掌預備，再張開雙手。返回上一階段不設手勢，以免誤判。</p>
+      <p class="en">One gesture moves forward: arm with palms together, then open. Going back has no gesture, so it can never be misread.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-stages">
+    <div class="span-label span-next"><span>下一階段 · 兩步完成</span><span class="en">Next stage · two steps</span></div>
+    <div class="span-label span-3"><span>重設</span><span class="en">Reset</span></div>
+    <div class="span-label span-4"><span>返回</span><span class="en">Back</span></div>
+    <article class="g">
+      <figure data-figure="arm"></figure>
+      <div class="num">05<span class="step">第一步 · Step 1</span></div>
+      <h2>合掌預備</h2>
+      <p class="zh">雙掌合起，保持約 0.5 秒，系統即「預備」。只輕碰一下不會觸發。</p>
+      <p class="en">Hold palms together for about 0.5 s to arm. A brief touch does nothing.</p>
+    </article>
+    <article class="g">
+      <figure data-figure="advance"></figure>
+      <div class="num">06<span class="step">第二步 · Step 2</span></div>
+      <h2>張開前進</h2>
+      <p class="zh">預備後張開雙掌，前進一個階段。雙手放回自然位置前會鎖定，不會連跳。</p>
+      <p class="en">Open your palms to advance one stage. A lockout prevents double-jumps.</p>
+    </article>
+    <article class="g">
+      <figure data-figure="reset"></figure>
+      <div class="num">07</div>
+      <h2>重設視角</h2>
+      <p class="zh">雙手食指相觸、拇指相觸，砌成三角形並保持，視角即回到起點。</p>
+      <p class="en">Hold a two-hand triangle to return to the starting view.</p>
+    </article>
+    <article class="g">
+      <figure data-figure="previous"></figure>
+      <div class="num">08</div>
+      <h2>上一階段</h2>
+      <p class="zh">沒有手勢。說「Friday, previous stage」，或按鍵盤 PgUp／P。</p>
+      <p class="en">No gesture. Say “Friday, previous stage”, or press PgUp or P.</p>
+    </article>
+  </div>
+
+  <footer class="foot">
+    <span>3D 教學簡報系統 · Presentation System</span>
+    <span>不設滑動手勢，避免誤觸 · No swipe gestures, by design</span>
+  </footer>
+</section>
+
+<!-- ============ PAGE 3 · VOICE AND SETUP ============ -->
+<section class="page" id="p3">
+  <header class="masthead">
+    <div class="brand"><span class="dot"></span>手勢操作手冊<span class="brand-en">Gesture Control Manual</span></div>
+    <div class="folio">03<span> / 03</span></div>
+  </header>
+
+  <div class="intro">
+    <div>
+      <h1>語音指令與場地設置</h1>
+      <p class="h1-en">Voice commands and setup</p>
+    </div>
+    <div class="lede">
+      <p class="zh">先叫代號「Friday」，再講指令。沒有代號，一律不執行。</p>
+      <p class="en">Say “Friday” first, then the command. Without the code word, nothing runs.</p>
+    </div>
+  </div>
+
+  <div class="p3">
+    <div class="voice">
+      <table>
+        <thead>
+          <tr><th>語音指令 <span>Voice command</span></th><th>作用 <span>Action</span></th><th class="k">鍵盤 <span>Key</span></th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="cmd"><b>Friday,</b> next stage</td><td>下一階段 <span>Next stage</span></td><td class="k"><kbd>PgDn</kbd><kbd>N</kbd></td></tr>
+          <tr><td class="cmd"><b>Friday,</b> previous stage</td><td>上一階段 <span>Previous stage</span></td><td class="k"><kbd>PgUp</kbd><kbd>P</kbd></td></tr>
+          <tr><td class="cmd"><b>Friday,</b> zoom in</td><td>放大 <span>Zoom in</span></td><td class="k"><kbd>+</kbd></td></tr>
+          <tr><td class="cmd"><b>Friday,</b> zoom out</td><td>縮小 <span>Zoom out</span></td><td class="k"><kbd>−</kbd></td></tr>
+          <tr><td class="cmd"><b>Friday,</b> reset view</td><td>重設視角 <span>Reset view</span></td><td class="k"><kbd>R</kbd></td></tr>
+          <tr><td class="cmd"><b>Friday,</b> freeze</td><td>凍結：忽略所有控制 <span>Freeze all control</span></td><td class="k"><kbd>F</kbd></td></tr>
+          <tr><td class="cmd"><b>Friday,</b> resume</td><td>恢復控制 <span>Resume control</span></td><td class="k"><kbd>U</kbd></td></tr>
+        </tbody>
+      </table>
+      <p class="table-note">旋轉用方向鍵 <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd>　平移用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="en">Arrow keys rotate · W A S D pans</span></p>
+    </div>
+
+    <div class="setup">
+      <div class="setup-head"><span>場地設置</span><span class="en">Room setup · top view</span></div>
+      <figure class="plan" data-figure="setup"></figure>
+      <ol class="notes">
+        <li><p class="zh"><b>固定手勢區</b>MacBook 固定擺放，站在鏡頭前約 1–2.5 米操控。</p><p class="en">Keep the MacBook fixed. Control from about 1–2.5 m in front of it.</p></li>
+        <li><p class="zh"><b>關閉「人物置中」</b>在控制中心關閉，鏡頭畫面才不會自行移動。</p><p class="en">Turn Center Stage off so the camera frame stays still.</p></li>
+        <li><p class="zh"><b>有線延伸顯示</b>以 USB-C／HDMI 接駁，選「延伸」，切勿「鏡像」。</p><p class="en">Wired USB-C or HDMI, extended display. Never mirror.</p></li>
+        <li><p class="zh"><b>留意背光</b>身後大屏幕太亮，鏡頭或看不清雙手，可調整站位。</p><p class="en">A bright screen behind you can hide your hands. Move if needed.</p></li>
+        <li><p class="zh"><b>鍵盤與滑鼠後備</b>每項操作都可改用鍵盤或滑鼠完成。</p><p class="en">Every action also works from the keyboard or mouse.</p></li>
+      </ol>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <span>3D 教學簡報系統 · Presentation System</span>
+    <span>語音全程離線辨識 · Voice runs fully offline</span>
+  </footer>
+</section>
+
+<pre id="qa" hidden></pre>
+<script src="illustrations.js"></script>
+<script src="qa.js"></script>
+<script>
+  renderIllustrations()
+  // Wrap each Chinese phrase (up to and including its punctuation) so lines never split a word.
+  function phrase(el) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    const nodes = []
+    while (walk.nextNode()) nodes.push(walk.currentNode)
+    nodes.forEach((node) => {
+      const parts = node.textContent.split(/(?<=[，。；：、！？])/)
+      if (parts.length < 2) return
+      const frag = document.createDocumentFragment()
+      parts.forEach((t) => { const s = document.createElement('span'); s.className = 'ph'; s.textContent = t; frag.append(s) })
+      node.replaceWith(frag)
+    })
+  }
+  document.querySelectorAll('.zh').forEach(phrase)
+  // index.html#p2 shows a single page (used for previews); #qa runs the layout check.
+  const m = location.hash.match(/p(\d)/)
+  if (m) document.body.classList.add('solo', 'solo-' + m[1])
+  if (location.hash.includes('qa')) runQA()
+</script>
+</body>
+</html>
