@@ -10,7 +10,7 @@ Updated 16 December 2026
   - Point both index fingers **down** and hold for 500 ms for **next**; point both **up** and hold for 500 ms for **previous**.
   - In the room test, all gestures were detected.
   - To reset between gestures, Thomas opens both hands until the status shows **Idle**.
-- **Phase 2 full journey built. Awaiting Thomas's approval and retest.** Thomas approved the visual direction (PR #2, merged). The full 21-stop journey is on branch `phase2/full-journey` in [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6). It is **unmerged**.
+- **Phase 2 full journey built. Stage-advance fix retested by Thomas; awaiting his approval of the journey.** Thomas approved the visual direction (PR #2, merged). The full 21-stop journey is on branch `phase2/full-journey` in [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6). It is **unmerged**.
   - The journey:
     - opening: human body → blood vessels → blood flow;
     - the approved red cell → haemoglobin → sequence section;
@@ -21,7 +21,7 @@ Updated 16 December 2026
 
 ## Next actions
 
-1. **Thomas** retests stage advance on `phase2/full-journey`: one press = one stop, holding there, with no run-on through the journey. Then he reviews the [full-journey stills, video and judgement items](docs/journey/JOURNEY.md) at presentation size and approves or requests revisions. PR #6 stays unmerged until he has retested and approved.
+1. **Thomas** reviews the [full-journey stills, video and judgement items](docs/journey/JOURNEY.md) at presentation size and approves or requests revisions. He has already retested stage advance (one press = one stop) and it works. PR #6 stays unmerged until he approves the journey.
 2. **Thomas** completes the [room sheet](PHASE1.md) on extended displays.
    - Record distance, lighting, lag, misses and wrong actions.
    - The offline mock lesson must show:
@@ -53,7 +53,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
 - **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution).
-- **Stage advance: one input = one stop.** The fix is awaiting Thomas's retest.
+- **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
   - **The cause.**
     - A held key auto-repeats.
     - Every press during a 4–8 s fly-to also counted, and moved the target one stop further each time.

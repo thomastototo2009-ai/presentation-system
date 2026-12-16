@@ -43,7 +43,7 @@ Together they chained the journey on to the end.
 | 40 single `applyState` stage changes, each re-sent 10 times, each held for 10 s | each lands on the adjacent stop only |
 | `applyState` jump from stage 4 to 9 | cuts to 8, flies 8 → 9 only |
 
-**Thomas to retest before merge:** press next once and wait. It must stay on the next stop.
+**Thomas retested it on 16 December 2026:** works, one press = one stop.
 
 ## Video
 
