@@ -53,11 +53,19 @@ export function raw(landmarks) {
   }
 }
 
-// Edge-on prayer profile with the little finger partially occluded. The
-// projected MCP row is narrow and the old four-extended-fingers test fails.
-export function profile(x = 0.5) {
-  const p = points('open', x)
-  for (const pt of p) pt.x = x + (pt.x - x) * 0.35
-  p[20].y = 0.49
-  return p
+// Synthetic index point with the other three fingers bent. Rotate the
+// whole hand around the wrist to represent different teaching directions.
+export function point(degrees, x = 0.5, y = 0.5, size = 1) {
+  const p = points('fist', 0.5)
+  p.splice(5, 4, ...points('open', 0.5).slice(5, 9))
+  const theta = (degrees * Math.PI) / 180
+  return p.map((pt) => {
+    const dx = pt.x - 0.5,
+      dy = pt.y - 0.6
+    return {
+      x: x + size * (dx * Math.cos(theta) - dy * Math.sin(theta)),
+      y: y + size * (dy * Math.cos(theta) + dx * Math.sin(theta)),
+      z: 0,
+    }
+  })
 }
