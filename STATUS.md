@@ -24,17 +24,17 @@ Updated 16 December 2026
   - Stills, video and 12 judgement items are in [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md).
   - **Stage-advance fix.** Thomas found that one press of next flew on through the stops to the end. **One input now moves exactly one stop and holds there.** Details are under the Phase 2 handoff below.
 
+- **Integration is on `integration/journey-rooms`, awaiting Thomas’s retest.** The 21-stop audience scene uses the vendored r187 renderer unchanged. The presenter controls it through `applyState`. The five questions hold the view and support hands-up answers offline. A separate Worker build supports phone answering. Public deployment is pending approval.
+- **Automated integration checks** passed on the M4. Two 1080p runs averaged 60.0 and 59.9 browser frames/s with synthetic devices. The second run reduced internal resolution to 1486 × 836 and dipped to 8 tracking fps. A later six-stop run dipped to 6 tracking fps. Check tracking under real load. Gesture replay drove the real model. A two-minute synthetic teaching sequence caused zero navigations. The local 12-student Worker trial covered reconnect, duplicate rejection, reveal and network loss. See [scope and limits](INTEGRATION.md).
+
 ## Next actions
 
-1. **Thomas** reviews the six transcription checkpoints (stills, video, 7 judgement items) and approves or requests changes. The branch stays unmerged until then.
-2. **Thomas** completes the [room sheet](PHASE1.md) on extended displays.
-   - Record distance, lighting, lag, misses and wrong actions.
-   - The offline mock lesson must show:
-     - no accidental movement or navigation during walking and natural teaching;
-     - no noticeable stutter;
-     - no presenter controls on the audience screen.
-   - Codex addresses failures and Muse reviews the results.
-3. **Codex** raises the Phase 1 stage cap from 11 to 33 (`web/controls.js`, `last = 11`), so gestures reach every stop. It was 21 before the checkpoints. Phase 2 deliberately did not touch Phase 1 files.
+1. **Thomas** retests the transcription checkpoints on `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)). The branch stays unmerged until he approves.
+2. **Codex** connects the room to the shared question file, raises the stage cap and updates the journey tests. See [visual/content/README](visual/README.md#shared-question-file). Phase 2 deliberately did not touch `web/`, `room/` or `server.js`.
+3. **Thomas** reviews the proposed choices and authorises an isolated cloud preview for the mobile-data trial.
+4. **Thomas** retests on extended displays with real hands and speech, a physical Wi-Fi-off cold start and mobile-data phones. Record results against the [integration checklist](INTEGRATION.md) and [room sheet](PHASE1.md).
+   - The offline mock lesson must show no accidental movement or navigation during walking and natural teaching, no noticeable stutter and no presenter controls on the audience screen.
+5. **Codex** addresses failures and Muse reviews the results.
 
 ## Phase 1 evidence
 
@@ -82,9 +82,8 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
     - single `applyState` stage changes, each with a 10 s hold: 40 on the merged journey, 64 with the checkpoints;
     - an `applyState` jump.
 - **Integration.**
-  - The page exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})` for stages 1–33.
-  - The `presentation:stop` event carries each checkpoint's question, options and correct answer, for a future phone-poll link.
-  - The page vendors Three.js r187; Phase 1 pins 0.180.0. Use the page's vendored copy for the integrated stage.
+  - The page exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})` for every stage.
+  - The integrated stage uses the visual’s vendored Three.js r187. The control fixture’s r180 dependency was removed.
 
 ## Parallel work
 

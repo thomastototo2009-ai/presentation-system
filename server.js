@@ -1,3 +1,6 @@
+import { roomProxy } from './room/proxy.js'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import http from 'node:http'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { extname } from 'node:path'
@@ -6,13 +9,17 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const modules = 'node_modules/'
 const mounts = {
-  '/three/': modules + 'three/build/',
+  '/visual/': 'visual/',
+  '/assets/': 'visual/assets/',
+  '/qr/': modules + 'qrcode-generator/',
   '/vision/': modules + '@mediapipe/tasks-vision/',
   '/vosk/': modules + 'vosk-browser/dist/',
   '/models/': 'models/',
   '/': 'web/',
 }
 const mime = {
+  '.json': 'application/json',
+  '.bin': 'application/octet-stream',
   '.html': 'text/html',
   '.css': 'text/css',
   '.js': 'text/javascript',
@@ -21,11 +28,20 @@ const mime = {
   '.task': 'application/octet-stream',
   '.gz': 'application/gzip',
 }
-export function start(port = 4173) {
+export function start(
+  port = 4173,
+  room = { url: process.env.ROOM_URL, secret: process.env.ROOM_SECRET },
+) {
+  const proxy = roomProxy(room)
+  const map = readFileSync(root + 'web/stage.html', 'utf8').match(
+    /<script type="importmap">([^<]+)<\/script>/,
+  )[1]
+  const hash = createHash('sha256').update(map).digest('base64')
   for (const path of [
     'models/hand_landmarker.task',
     'models/en-us-0.15.tar.gz',
-    mounts['/three/'] + 'three.module.js',
+    'visual/vendor/three/build/three.module.js',
+    mounts['/qr/'] + 'qrcode.js',
     mounts['/vosk/'] + 'vosk.js',
     mounts['/vision/'] + 'vision_bundle.mjs',
   ]) {
@@ -34,8 +50,9 @@ export function start(port = 4173) {
   return http
     .createServer((req, res) => {
       const reject = () => res.writeHead(404).end()
-      if (req.headers.host !== '127.0.0.1:' + req.socket.localPort || req.method !== 'GET')
-        return reject()
+      if (req.headers.host !== '127.0.0.1:' + req.socket.localPort) return reject()
+      if (req.url.startsWith('/api/')) return proxy(req, res)
+      if (req.method !== 'GET') return reject()
       const url = req.url.split('?')[0]
       const prefix = Object.keys(mounts).find((p) => url.startsWith(p))
       if (!prefix || !/^\/[a-zA-Z0-9_./-]*$/.test(url) || url.includes('..')) return reject()
@@ -47,8 +64,7 @@ export function start(port = 4173) {
         'Content-Type': type,
         'Content-Length': stat.size,
         'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy':
-          "default-src 'self'; script-src 'self' 'unsafe-eval' blob:; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        'Content-Security-Policy': `default-src 'self'; script-src 'self' 'sha256-${hash}' 'unsafe-eval' blob:; ${url === '/stage.html' ? "style-src 'self' 'unsafe-inline';" : ''} img-src 'self' data:; worker-src 'self' blob:; connect-src 'self' blob: data:; media-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'`,
         'Cross-Origin-Resource-Policy': 'same-origin',
       })
       createReadStream(file)

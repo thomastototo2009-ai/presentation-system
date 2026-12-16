@@ -46,8 +46,7 @@ export const keys = {
   f: ['freeze'],
   u: ['resume'],
 }
-// Eleven numbered test stops allow ten consecutive advances without wrapping.
-export const last = 11
+export const last = 21
 const home = { yaw: 0, pitch: 0, x: 0, y: 0, scale: 1 }
 export const initial = { ...home, stage: 1, frozen: false }
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
@@ -65,7 +64,7 @@ export function apply(state, [action, a, b]) {
       return stage < 1 || stage > last ? state : { ...state, ...home, stage }
     }
     case 'zoom':
-      return { ...state, scale: clamp(state.scale * a, 0.35, 3) }
+      return { ...state, scale: clamp(state.scale * a, 0.45, 3) }
     case 'pan':
       return { ...state, x: clamp(state.x + a, -0.8, 0.8), y: clamp(state.y + b, -0.8, 0.8) }
     case 'rotate':

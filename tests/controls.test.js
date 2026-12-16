@@ -109,10 +109,10 @@ test('backup coverage, freeze, stage boundaries, reset and zoom limits', () => {
   for (const a of Object.values(keys)) if (a[0] !== 'resume') assert.equal(apply(frozen, a), frozen)
   assert.deepEqual(apply(frozen, keys.u), initial)
   assert.equal(apply(initial, keys.p), initial)
-  const end = { ...initial, stage: 11 }
+  const end = { ...initial, stage: 21 }
   assert.equal(apply(end, keys.n), end)
   assert.equal(apply(end, ['zoom', 100]).scale, 3)
-  assert.equal(apply(end, ['zoom', 0.001]).scale, 0.35)
+  assert.equal(apply(end, ['zoom', 0.001]).scale, 0.45)
   assert.deepEqual(apply(apply(end, keys.w), keys.r), end)
 })
 

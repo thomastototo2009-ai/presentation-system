@@ -1,0 +1,48 @@
+body {
+  cursor: none;
+}
+#answer {
+  position: fixed;
+  inset: auto 5vw 5vh;
+  display: flex;
+  gap: 3vw;
+  align-items: flex-end;
+  justify-content: flex-end;
+  color: white;
+  font: 500 2.8vh/1.25 var(--font);
+  pointer-events: none;
+}
+#answer [hidden],
+#answer[hidden] {
+  display: none;
+}
+#choices {
+  flex: 1;
+  display: grid;
+  gap: 1vh;
+  text-shadow: 0 1px 4px #000;
+}
+#choices div,
+#join {
+  padding: 1.35vh 1.4vw;
+  background: rgba(4, 12, 22, 0.88);
+  border-radius: 1.3vh;
+}
+#choices div {
+  white-space: pre-wrap;
+}
+#choices div:first-letter {
+  color: #8fd8ff;
+  font-weight: 700;
+}
+#join {
+  text-align: center;
+  font-size: 2.3vh;
+}
+#qr {
+  display: block;
+  width: 23vh;
+  height: 23vh;
+  margin-bottom: 1vh;
+  image-rendering: pixelated;
+}
