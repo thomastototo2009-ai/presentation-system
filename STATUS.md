@@ -5,20 +5,20 @@ Updated 16 December 2026
 ## Where we are
 
 - **Phase 0 complete.** Thomas approved the work split and the amended clutch and pan controls. See the [kickoff brief](KICKOFF_BRIEF.md) and [locked controls](SPEC_CONTROLS.md).
-- **Phase 1 awaits Thomas's physical retest. The gate has not passed.** The earlier viewer was merged in [PR #1](https://github.com/thomastototo2009-ai/presentation-system/pull/1) at `8a15632`. The prayer gesture fix is on `phase1/control-blocker` in [draft PR #3](https://github.com/thomastototo2009-ai/presentation-system/pull/3). Keep PR #3 unmerged pending Thomas’s retest. The latest change recognises prayer-style contact (合十) from close wrists and upward fingers, including partial occlusion. Wait for the 500 ms hold to arm, then separate within 3 seconds.
+- **Phase 1 awaits Thomas's physical retest. The gate has not passed.** The earlier viewer and previous gesture revisions were merged in PRs #1 and #3. The new controls on `phase1/control-blocker` replace the unreliable palms gesture entirely. Hold both index fingers down for 500 ms for next or up for 500 ms for previous. Keep this branch unmerged pending Thomas’s retest.
 - **Phase 2 visual slice merged. Direction approval pending.** Thomas merged [PR #2](https://github.com/thomastototo2009-ai/presentation-system/pull/2) into `main` at `0853ddd`. Thomas must approve the visual direction before the team builds the full journey. The [visual slice](visual/README.md) and the [Phase 1 control viewer](README.md#phase-1-on-macos) still run separately.
 
 ## Next actions
 
-1. Thomas follows the [physical retest steps](PHASE1.md#room-retest-after-the-control-fixes) with the built-in camera. Retest 合十 first, including one hand hiding the other, brief touches, delayed opening and neutral lockout. Check for false arming while teaching. Save the presenter log immediately after a miss. Also verify the left-fist clutch and roof triangle.
+1. Thomas follows the [physical retest steps](PHASE1.md#room-retest-after-the-control-fixes). Try ten down holds, ten up holds, short points, sustained points and a direct reversal without neutral. Include single-hand pointing during two minutes of natural teaching. Save the presenter log after any miss or false trigger.
 2. Thomas completes the [room sheet](PHASE1.md) on extended displays. Record distance, lighting, lag, misses and wrong actions. The offline mock lesson must show no accidental movement or navigation during walking and natural teaching, no noticeable stutter and no presenter controls on the audience screen. Codex addresses failures and Muse reviews the results.
 3. Thomas reviews the [Phase 2 stills, video and 12 direction questions](docs/direction/DIRECTION.md) at presentation size and approves the direction or requests revisions. Keep the full journey on hold pending approval.
 
 ## Phase 1 evidence
 
-Thomas reported reversed hands, failed triangle resets and rigid opening timing during the first room trial. Thomas later reported that next stage still failed in the prayer pose. The revised presenter highlights arming and counts down the opening window. Logs include hand count, wrist gap, finger directions and timing. A single edge-on hand can indicate occlusion, but advancing requires two separated hands. See the [test report](PHASE1.md) and [credits](CREDITS.md).
+Thomas replaced stage navigation after occlusion caused repeated room failures. The presenter now shows separate down and up counts, elapsed hold time and neutral lockout. The Friday commands and keyboard controls remain available. See the [test report](PHASE1.md) and [credits](CREDITS.md).
 
-- All 20 automated tests passed, including ten simulated single advances with occlusion and zero movement in two simulated idle minutes.
+- All 18 automated unit tests passed. Simulated holds gave exactly 10 single advances and 10 single moves back. Both 499 ms points were rejected. A separate 120-second simulation of teaching movements including single-hand pointing produced zero stage changes.
 - Local Vosk matched 70/70 synthetic commands. Two minutes of synthetic Cantonese and English produced zero executions. A synthetic microphone trial advanced one stage through the complete audio path.
 - Headless Chrome passed the two-window test with simulated devices and external requests blocked. Physical validation of the fixes and a Wi-Fi-off cold start remain outstanding.
 

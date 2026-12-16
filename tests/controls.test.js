@@ -26,38 +26,9 @@ function rig() {
     },
   }
 }
-test('brief contact, unarmed opening, interrupted and expired holds', () => {
-  const { frames, actions } = rig()
-  frames('apart', 25)
-  frames('together', 10) // 450 ms
-  frames('apart')
-  frames('together', 12)
-  frames('lost')
-  frames('apart')
-  frames('together', 12)
-  frames('opening', 61)
-  frames('apart')
-  frames('together', 12)
-  frames('apart', 1, {}, 300)
-  assert.deepEqual(actions, [])
-})
-test('ten 500 ms holds make ten single advances, no repeat through loss', () => {
-  const r = rig()
-  for (let i = 0; i < 10; i++) {
-    r.frames('together', 11)
-    r.frames('opening', 4)
-    r.frames('apart', 15)
-    r.frames('lost', 10)
-    r.frames('together', 16)
-    r.frames('apart', 10)
-    r.frames('neutral', 6)
-    assert.equal(r.state.stage, i + 2)
-  }
-  assert.deepEqual(r.actions, Array(10).fill(['next']))
-})
 test('two minutes of simulated idle, one-hand and open poses', () => {
   const r = rig()
-  for (let i = 0; i < 2400; i++) r.frames(['idle', 'neutral', 'lost', 'apart'][i % 4])
+  for (let i = 0; i < 2400; i++) r.frames(['idle', 'neutral', 'lost', 'neutral'][i % 4])
   assert.equal(r.state, initial)
 })
 for (const kind of ['rotate', 'pan'])
@@ -102,11 +73,11 @@ test('hand geometry selects fist drags only with correct handedness', () => {
   assert.equal(pair('fist', 'pinch'), 'rotate')
   assert.equal(pair('fist', 'open'), 'pan')
   assert.equal(pair('pinch', 'pinch'), 'zoom')
-  assert.equal(pair('open', 'open'), 'apart')
+  assert.equal(pair('open', 'open'), 'neutral')
   assert.equal(pair('pinch', 'fist'), 'idle')
   assert.equal(pair('open', 'fist'), 'idle')
   assert.equal(pose({ Left: fixture('fist', 0.2) }).kind, 'lost')
-  assert.equal(pose({ Left: fixture('open', 0.47), Right: fixture('open', 0.53) }).kind, 'together')
+  assert.equal(pose({ Left: fixture('open', 0.47), Right: fixture('open', 0.53) }).kind, 'neutral')
   const [left, right] = roof()
   assert.equal(pose({ Left: hand(left, 1), Right: hand(right, 1) }).kind, 'triangle')
 })
@@ -240,37 +211,4 @@ test('incomplete roofs reject separated tips, sloping thumbs, splayed fingers an
   }
   for (const shape of ['fist', 'pinch', 'open'])
     assert.notEqual(cameraPose(raw([points(shape, 0.46), points(shape, 0.54)])).kind, 'triangle')
-})
-
-test('arming includes 500 ms and exactly 3 seconds after arming, never renews while held', () => {
-  for (const [hold, delay, expected] of [
-    [499, 50, 0],
-    [500, 50, 1],
-    [500, 3000, 1],
-    [500, 3001, 0],
-    [3400, 100, 1],
-    [3550, 50, 0],
-    [5000, 50, 0],
-  ]) {
-    const r = rig()
-    r.frames('together', 1 + Math.floor(hold / 50))
-    if (hold % 50) r.frames('together', 1, {}, hold % 50)
-    const steps = Math.ceil(delay / 50) - 1
-    r.frames('opening', steps)
-    r.frames('apart', 1, {}, delay - steps * 50)
-    r.frames('apart', 10)
-    assert.equal(r.actions.length, expected, JSON.stringify({ hold, delay }))
-  }
-})
-test('slow opening tolerates transitional frames and a brief return to contact', () => {
-  const r = rig()
-  r.frames('together', 11)
-  r.frames('idle', 4)
-  r.frames('opening', 28)
-  r.frames('together', 3)
-  r.frames('neutral', 10)
-  r.frames('apart')
-  r.frames('together', 15)
-  r.frames('apart')
-  assert.deepEqual(r.actions, [['next']])
 })
