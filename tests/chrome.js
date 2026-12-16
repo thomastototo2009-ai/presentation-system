@@ -16,7 +16,11 @@ export async function local(test, args = []) {
         '--use-fake-device-for-media-stream',
         '--use-fake-ui-for-media-stream',
         '--disable-background-timer-throttling',
-        '--enable-unsafe-swiftshader',
+        '--use-angle=metal',
+        '--enable-gpu',
+        '--ignore-gpu-blocklist',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
         ...args,
       ],
     })
@@ -35,6 +39,9 @@ export async function local(test, args = []) {
         console.error(err.message.slice(0, 250))
       })
       p.on('console', (msg) => {
+        // MediaPipe routes TensorFlow Lite's startup INFO through console.error.
+        if (msg.type() === 'error' && !msg.text().startsWith('INFO: Created TensorFlow Lite'))
+          errors.push(msg.text().slice(0, 250))
         if (['warning', 'error'].includes(msg.type())) console.log(msg.text().slice(0, 250))
       })
     })

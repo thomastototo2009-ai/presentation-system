@@ -1,10 +1,13 @@
-# Phase 1 credits
+# Presentation system credits
 
-The single torus knot is generated at runtime using Three.js. There are no third-party meshes, textures, teaching slides, photos, prerecorded speech, web fonts or icons. The test stop numbers and notes are HTML text.
+The integrated renderer uses the existing [visual asset register](visual/CREDITS.md), including the structure data and the full licence records for the journey. Include the required attribution on the credits slide, “BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International”.
 
 | Component | Source | Licence |
 | --- | --- | --- |
-| Three.js 0.180.0, including TorusKnotGeometry | [mrdoob/three.js r180](https://github.com/mrdoob/three.js/tree/r180) | [MIT](https://github.com/mrdoob/three.js/blob/r180/LICENSE) |
+| Three.js r187 and add-ons | [Existing vendored build](visual/vendor/three/) | [MIT](visual/vendor/three/LICENSE) |
+| qrcode-generator 1.4.4 by Kazuhiko Arase | [npm package](https://www.npmjs.com/package/qrcode-generator/v/1.4.4) | MIT, notice in qrcode.js |
+| Polling Worker and lesson contracts | Thomas’s private interactive-teaching-platform, feat/engineering at d72b58c, apps/worker and packages/contracts | Private project source. No public licence identified. Supplied separately by the owner and excluded from Git here. |
+| Wrangler and TypeScript, development only | [Cloudflare Workers SDK](https://github.com/cloudflare/workers-sdk) and [TypeScript](https://github.com/microsoft/TypeScript) from the platform checkout | MIT or Apache-2.0 for Wrangler, Apache-2.0 for TypeScript |
 | @mediapipe/tasks-vision 0.10.22-rc.20250304, JS and WASM | [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.22-rc.20250304) | [Apache-2.0](https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE) |
 | Google Hand Landmarker float16 v1, palm detector and landmark detector | [Google model bundle](https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task), [model overview](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) | Apache-2.0 per [matching SHA-256 model record](https://huggingface.co/ipsilondev/mediapipe-hand-landmarker). This attribution uses a third-party record. No separate licence file inside the Google task bundle. |
 | Vosk recogniser and vosk-browser 0.0.8 worker/WASM | [Alpha Cephei](https://github.com/alphacep/vosk-api), [C. O’Reilly browser wrapper](https://github.com/ccoreilly/vosk-browser) | Apache-2.0 for both |

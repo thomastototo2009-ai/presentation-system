@@ -2,3 +2,7 @@ node_modules/
 models/
 .DS_Store
 test-results/
+.room-build/
+.wrangler/
+.env*
+.dev.vars*

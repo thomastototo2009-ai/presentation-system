@@ -1,4 +1,5 @@
-import { view } from './view.js'
+import { current, projection } from './journey.js'
+import { answering } from './room.js'
 import { initial, apply, keys } from './controls.js'
 import { Gestures } from './gestures.js'
 import { indicators } from './diagnostics.js'
@@ -6,21 +7,55 @@ import { camera } from './camera.js'
 import { voice } from './voice.js'
 
 const el = (id) => document.getElementById(id)
-const canvas = document.querySelector('canvas')
-const render = view(canvas)
+const pad = el('pad')
 const id = crypto.randomUUID()
 const channel = new BroadcastChannel('stage-' + id)
 const gestures = new Gestures()
 const events = []
 const voiceDetections = []
 const frames = []
+const rendering = []
 let lastSample = -Infinity
 const distances = []
 let lastDistance = -Infinity
 let state = initial,
   pointer,
   alive = 0
+let flight = 0,
+  link = null
+function publish() {
+  channel.postMessage({ state: projection(state), link })
+}
+const moveRoom = answering((url) => {
+  if (link === url) return
+  link = url
+  publish()
+})
+function render() {
+  const stop = current(state.stage)
+  el('number').textContent = String(state.stage).padStart(2, '0')
+  el('current').textContent = stop.question ?? stop.name
+  el('nextStop').textContent = current(state.stage + 1)
+    ? 'Next  ·  ' + current(state.stage + 1).name
+    : 'End of journey'
+  el('flight').textContent = flight ? 'In flight' : stop.question ? 'Question · view held' : ''
+  el('transform').textContent =
+    'Zoom ' +
+    Math.round(state.scale * 100) +
+    '%   /   Rotation ' +
+    [state.yaw, state.pitch].map((v) => Math.round((v * 180) / Math.PI) + '°').join('  ') +
+    '   /   Pan ' +
+    [state.x, state.y].map((v) => Math.round(v * 100) + '%').join('  ')
+}
+render()
 function dispatch(source, action) {
+  const direction = action[0] === 'next' ? 1 : action[0] === 'previous' ? -1 : 0
+  if (direction && direction === flight) return
+  if (
+    (current(state.stage).question || flight) &&
+    ['rotate', 'pan', 'zoom', 'reset'].includes(action[0])
+  )
+    return
   const next = apply(state, action)
   if (next === state) return
   if (['next', 'previous', 'reset', 'freeze', 'resume'].includes(action[0])) {
@@ -31,8 +66,10 @@ function dispatch(source, action) {
   if (['next', 'previous'].includes(action[0]) && document.querySelector('video').srcObject)
     gestures.locked = true
   state = next
-  render(state)
-  channel.postMessage({ state })
+  if (direction && alive) flight = direction
+  moveRoom(state.stage)
+  render()
+  publish()
   const name = action[0] === 'zoom' ? (action[1] > 1 ? 'zoom in' : 'zoom out') : action[0]
   events.push({ ms: Math.round(performance.now()), source, name, stage: state.stage })
   el('counts').textContent = events.length + ' events'
@@ -47,14 +84,15 @@ function key(k, repeat = false, source = 'Keyboard') {
   return true
 }
 document.addEventListener('keydown', (e) => {
+  if (e.repeat && e.target.matches('button') && ['Enter', ' '].includes(e.key)) return e.preventDefault()
   if (e.altKey || e.metaKey || e.ctrlKey || e.target.matches('textarea,input,select')) return
   if (key(e.key, e.repeat)) e.preventDefault()
 })
 for (const button of document.querySelectorAll('[data-key]'))
   button.onclick = () => key(button.dataset.key, false, 'Mouse')
-canvas.onpointerdown = (e) => {
+pad.onpointerdown = (e) => {
   if ((e.button !== 0 && e.button !== 2) || state.frozen) return
-  canvas.setPointerCapture(e.pointerId)
+  pad.setPointerCapture(e.pointerId)
   pointer = {
     id: e.pointerId,
     x: e.clientX,
@@ -62,30 +100,44 @@ canvas.onpointerdown = (e) => {
     mode: e.shiftKey || e.button === 2 ? 'pan' : 'rotate',
   }
 }
-canvas.oncontextmenu = (e) => e.preventDefault()
-canvas.onlostpointercapture = () => {
+pad.oncontextmenu = (e) => e.preventDefault()
+pad.onlostpointercapture = () => {
   pointer = null
 }
-canvas.onpointermove = (e) => {
+pad.onpointermove = (e) => {
   if (pointer?.id !== e.pointerId || !e.buttons) return
   dispatch('Mouse', [
     pointer.mode,
-    (2 * (e.clientX - pointer.x)) / canvas.clientWidth,
-    (2 * (e.clientY - pointer.y)) / canvas.clientHeight,
+    (2 * (e.clientX - pointer.x)) / pad.clientWidth,
+    (2 * (e.clientY - pointer.y)) / pad.clientHeight,
   ])
   pointer.x = e.clientX
   pointer.y = e.clientY
 }
-canvas.onwheel = (e) => {
+pad.onwheel = (e) => {
   e.preventDefault()
   dispatch('Mouse', ['zoom', Math.exp(Math.max(-0.2, Math.min(0.2, -e.deltaY * 0.002)))])
 }
 el('launch').onclick = () => {
-  const win = window.open('stage.html#' + id, id, 'popup,width=960,height=600')
+  const win = window.open(
+    'stage.html?input=none&stop=' + (state.stage - 1) + '#' + id,
+    id,
+    'popup,width=960,height=600',
+  )
   el('link').textContent = win ? 'Connecting…' : 'Allow pop-ups'
 }
 channel.onmessage = ({ data }) => {
-  if (data.ready) channel.postMessage({ state })
+  if (data.ready) publish()
+  if (data.render) {
+    const { fps, width, height } = data.render
+    el('cadence').textContent = fps.toFixed(1) + ' fps · ' + width + ' × ' + height
+    rendering.push({ ms: Math.round(performance.now()), stage: state.stage, ...data.render })
+  }
+  if (data.arrived === state.stage || data.failed) {
+    flight = 0
+    render()
+  }
+  if (data.failed) el('link').textContent = 'Stage failed · reopen'
   if (data.alive || data.ready) {
     alive = performance.now()
     el('link').textContent = 'Stage connected'
@@ -94,7 +146,12 @@ channel.onmessage = ({ data }) => {
 }
 setInterval(() => {
   channel.postMessage({ ping: true })
-  if (alive && performance.now() - alive > 3500) el('link').textContent = 'Stage disconnected'
+  if (alive && performance.now() - alive > 3500) {
+    el('link').textContent = 'Stage disconnected'
+    el('cadence').textContent = ''
+    alive = flight = 0
+    render()
+  }
 }, 1000)
 const stopCamera = camera({
   video: document.querySelector('video'),
@@ -145,7 +202,14 @@ el('export').onclick = () => {
     new Blob(
       [
         JSON.stringify(
-          { elapsedMs: Math.round(performance.now()), events, voiceDetections, frames, distances },
+          {
+            elapsedMs: Math.round(performance.now()),
+            events,
+            voiceDetections,
+            frames,
+            rendering,
+            distances,
+          },
           null,
           2,
         ),
