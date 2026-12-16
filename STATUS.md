@@ -12,8 +12,8 @@ See KICKOFF_BRIEF.md. Do not redesign them; if a locked decision blocks you, rep
 
 ## Next actions
 1. Repo created by Thomas 2026-12-16: https://github.com/thomastototo2009-ai/presentation-system (default branch main). Repo is PUBLIC; Thomas confirmed 2026-12-16 public is fine and docs should be pushed. Next: clone on Mac.
-2. Thomas + Muse: confirm open items before Phase 1 build — gesture vocabulary, English voice command list + prefix word, spoken teaching language, venue screen resolution if known.
-3. Codex in VS Code on Mac: Phase 1 engineering spike using prompts/PROMPT_CODEX_PHASE1.md (after repo exists).
+2. Control spec CONFIRMED 2026-12-16 (SPEC_CONTROLS.md): left-fist clutch, right pinch-drag rotate, two-hand pinch zoom, palms-together hold 0.5s then open = next stage only (no previous-stage gesture; swipe rejected), triangle hold = reset, voice code word 'Friday', teaching language Cantonese + English. Venue screen resolution still unknown.
+3. Codex in VS Code on Mac: Phase 1 engineering spike using prompts/PROMPT_CODEX_PHASE1.md. Thomas clones repo on Mac and pastes the prompt.
 4. Muse VM: finish voice + asset research, fold results into ARCHITECTURE.md / ASSETS.md, report stage log to Thomas.
 
 ## Gates
