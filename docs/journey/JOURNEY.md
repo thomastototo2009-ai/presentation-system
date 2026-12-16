@@ -1,6 +1,6 @@
 # Phase 2 full journey: human body → haemoglobin → DNA → RNA → protein
 
-**For Thomas to approve.** This is built on branch `phase2/full-journey` and is **not merged**.
+**Approved by Thomas on 16 December 2026 and merged into `main` through PR #6.** It was built on branch `phase2/full-journey`.
 
 It extends the approved red blood cell → haemoglobin direction in both directions:
 

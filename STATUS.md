@@ -10,7 +10,7 @@ Updated 16 December 2026
   - Point both index fingers **down** and hold for 500 ms for **next**; point both **up** and hold for 500 ms for **previous**.
   - In the room test, all gestures were detected.
   - To reset between gestures, Thomas opens both hands until the status shows **Idle**.
-- **Phase 2 full journey built. Stage-advance fix retested by Thomas; awaiting his approval of the journey.** Thomas approved the visual direction (PR #2, merged). The full 21-stop journey is on branch `phase2/full-journey` in [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6). It is **unmerged**.
+- **Phase 2 full journey approved and merged.** Thomas approved the visual direction (PR #2) and then the full 21-stop journey, which was merged into `main` through [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6).
   - The journey:
     - opening: human body → blood vessels → blood flow;
     - the approved red cell → haemoglobin → sequence section;
@@ -21,15 +21,14 @@ Updated 16 December 2026
 
 ## Next actions
 
-1. **Thomas** reviews the [full-journey stills, video and judgement items](docs/journey/JOURNEY.md) at presentation size and approves or requests revisions. He has already retested stage advance (one press = one stop) and it works. PR #6 stays unmerged until he approves the journey.
-2. **Thomas** completes the [room sheet](PHASE1.md) on extended displays.
+1. **Thomas** completes the [room sheet](PHASE1.md) on extended displays.
    - Record distance, lighting, lag, misses and wrong actions.
    - The offline mock lesson must show:
      - no accidental movement or navigation during walking and natural teaching;
      - no noticeable stutter;
      - no presenter controls on the audience screen.
    - Codex addresses failures and Muse reviews the results.
-3. **Codex** raises the Phase 1 stage cap from 11 to 21 (`web/controls.js`, `last = 11`), so gestures reach every stop. The Phase 2 branch deliberately does not touch Phase 1 files.
+2. **Codex** raises the Phase 1 stage cap from 11 to 21 (`web/controls.js`, `last = 11`), so gestures reach every stop. Phase 2 deliberately did not touch Phase 1 files.
 
 ## Phase 1 evidence
 
