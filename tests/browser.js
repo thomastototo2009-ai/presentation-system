@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { json } from 'node:stream/consumers'
-import { points, raw, roof } from './hands.js'
+import { points, raw, roof, profile } from './hands.js'
 import { local } from './chrome.js'
 
 await local(async (p) => {
@@ -98,7 +98,7 @@ async function checkFeedback(p) {
   const wrong = roof()
   wrong[0][4].x -= 0.17
   const evidence = await p.evaluate(
-    ({ rotate, pan, zoom, wrong, reset, neutral, together, apart }) => {
+    ({ rotate, pan, zoom, wrong, reset, neutral, together, hidden, apart }) => {
       const text = (id) => document.getElementById(id).textContent
       const evidence = {}
       for (const [id, input] of Object.entries({ rotate, pan, zoom })) {
@@ -112,7 +112,14 @@ async function checkFeedback(p) {
       window.feed(reset, 10)
       evidence.action = text('action')
       window.feed(neutral, 5)
-      window.feed(together, 26)
+      window.feed(together, 2)
+      window.feed(hidden, 3)
+      evidence.progress = text('together')
+      window.feed(hidden)
+      evidence.prompt = text('gesture')
+      evidence.highlight = document.getElementById('diagnostics').classList.contains('armed')
+      evidence.gap = text('prayerDetail')
+      window.feed(hidden, 20)
       evidence.armed = text('together')
       window.feed(apart, 10)
       evidence.stage = text('number')
@@ -126,7 +133,8 @@ async function checkFeedback(p) {
       wrong: raw(wrong),
       reset: raw(roof()),
       neutral: raw([points('fist', 0.3), points('fist', 0.7)]),
-      together: raw([points('open', 0.47), points('open', 0.53)]),
+      together: raw([profile(0.44), profile(0.56)]),
+      hidden: raw([profile()]),
       apart: raw([points('open', 0.3), points('open', 0.7)]),
     },
   )
@@ -134,6 +142,10 @@ async function checkFeedback(p) {
   assert.match(evidence.reason, /thumb/i)
   assert.match(evidence.hold, /300 \/ 650/)
   assert.equal(evidence.action, 'Gesture · reset')
+  assert.match(evidence.progress, /400 \/ 500/)
+  assert.equal(evidence.highlight, true)
+  assert.equal(evidence.prompt, 'Armed · open within 3 s')
+  assert.match(evidence.gap, /1 hand · 1 upright · Wrist gap —/)
   assert.equal(evidence.armed, 'Armed · 1.0 s')
   assert.equal(evidence.stage, '02')
   assert.equal(evidence.lock, 'Return to neutral')
@@ -150,7 +162,23 @@ async function checkFeedback(p) {
     log.events.map((e) => e.name),
     ['reset', 'next'],
   )
+  assert.ok(
+    log.distances.some(
+      (d) => d.handCount === 2 && d.wristDistance > 1 && d.wristDistance < 1.35 && d.pose === 'together',
+    ),
+  )
+  assert.ok(
+    log.distances.some(
+      (d) =>
+        d.handCount === 1 &&
+        d.wristDistance === null &&
+        d.armedRemainingMs === 3000 &&
+        d.hands[0].fingerDegrees.length === 4,
+    ),
+  )
   assert.ok(!JSON.stringify(log).includes('"points"'))
   await p.click('#camera')
-  console.log('PASS · live gesture rows, roof feedback and distances, delayed opening and lock')
+  console.log(
+    'PASS · live gesture rows, roof feedback and distances, occluded prayer countdown, opening and lock',
+  )
 }

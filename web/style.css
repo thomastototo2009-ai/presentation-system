@@ -188,3 +188,14 @@ details {
     padding-block: 10px;
   }
 }
+
+#diagnostics.armed {
+  box-shadow: inset 0 0 0 2px #83f3dc;
+}
+#diagnostics.armed #gesture {
+  display: block;
+  font-size: 19px;
+}
+#diagnostics.armed #triangleDetail {
+  color: #b4c6db;
+}

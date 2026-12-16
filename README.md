@@ -23,14 +23,14 @@ Use the Phase 1 worktree with Node.js 22+ and desktop Chrome. The tested Mac alr
 1. Select extended displays in macOS. Open the stage from the presenter, move the new window to the audience display and double-click it or press Enter for fullscreen. The stage has one generated knot and a test stop number. Only the camera preview is mirrored. Leave the presenter visible. A stage reload receives the current state. After reloading the presenter, reopen the stage.
 2. Turn Center Stage off in macOS. Start camera, allow access, then select the MacBook camera or a connected USB camera. Raise one hand at a time and check the anatomical label. Leave **Swap hand labels** unchecked on the built-in camera. It is an override for a reversed feed. Keep both hands visible at comparable depth.
 3. Start voice separately and wait for **Listening**. Say “Friday, next stage” as one utterance, then pause. The other six commands are previous stage, zoom in, zoom out, reset view, freeze and resume. Only final, confident matches with the prefix execute. Saying the code word on its own never arms a later sentence.
-4. Use **Save log** before reloading. The local JSON contains elapsed milliseconds, action events, recognised commands and sampled tracking status. The latest 1,200 diagnostic samples include normalised triangle distances, hand labels and reasons for a missed match. It excludes notes, raw speech, images and raw landmark coordinates. An event is one applied control update. One drag can produce many events. Count the attempts separately using [the room checklist](PHASE1.md).
+4. Use **Save log** before reloading. The local JSON contains elapsed milliseconds, action events, recognised commands and sampled tracking status. The latest 1,200 diagnostic samples include hand count, wrist gap, finger angles, hold timing, normalised triangle distances, hand labels and reasons for a missed match. It excludes notes, raw speech, images and raw landmark coordinates. An event is one applied control update. One drag can produce many events. Count the attempts separately using [the room checklist](PHASE1.md).
 
 | Action | Gesture | Keyboard | Mouse on presenter |
 | --- | --- | --- | --- |
 | Rotate | Hold left fist, pinch and drag right hand | Arrows | Drag |
 | Pan | Hold left fist, drag open right palm | WASD | Right-drag or Shift-drag |
 | Zoom | Pinch with both hands, hold briefly, spread or close | + / − | Wheel or buttons |
-| Next | Hold upright palms together for at least 0.5 s. Open within 3 s of arming | N / Page Down | Next |
+| Next | Press palms together in prayer (合十), wrists close and fingers up. Hold 0.5 s until **Armed**, then spread both hands within 3 s | N / Page Down | Next |
 | Previous | None | P / Page Up | Previous |
 | Reset current view | Group fingers like a roof, touch fingertips above and horizontal thumbs below, then hold 0.65 s | R | Reset |
 | Freeze / resume | None | F / U | Freeze / Resume |
