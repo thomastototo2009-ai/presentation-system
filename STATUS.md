@@ -1,0 +1,20 @@
+# STATUS — Gesture-Controlled 3D Presentation
+
+Updated: 2026-12-16 (kickoff approved by Thomas)
+
+## Where we are
+- Phase 0 (decisions + feasibility) DONE. Work split approved 2026-12-16.
+- Phase 1 (prove control is solid on Thomas's Mac) NOT STARTED on the Mac yet.
+- VM-side research DONE 2026-12-16: voice + assets summary at research/VOICE_AND_ASSETS_SUMMARY.md (Vosk first for offline English voice; PDB 2DN1/2DN2 CC0 haemoglobin, BodyParts3D CC BY 4.0 anatomy, procedural vessels/RBC/DNA; transcription must be shown in a developing red cell in bone marrow, not a mature RBC).
+
+## Locked decisions
+See KICKOFF_BRIEF.md. Do not redesign them; if a locked decision blocks you, report and stop.
+
+## Next actions
+1. Repo created by Thomas 2026-12-16: https://github.com/thomastototo2009-ai/presentation-system (default branch main). Repo is PUBLIC; Thomas confirmed 2026-12-16 public is fine and docs should be pushed. Next: clone on Mac.
+2. Thomas + Muse: confirm open items before Phase 1 build — gesture vocabulary, English voice command list + prefix word, spoken teaching language, venue screen resolution if known.
+3. Codex in VS Code on Mac: Phase 1 engineering spike using prompts/PROMPT_CODEX_PHASE1.md (after repo exists).
+4. Muse VM: finish voice + asset research, fold results into ARCHITECTURE.md / ASSETS.md, report stage log to Thomas.
+
+## Gates
+Phase 1 gate: mock lesson on the Mac with natural talk + walking, zero accidental navigation, no noticeable stutter, presenter controls never leak to audience display, fully offline. See KICKOFF_BRIEF.md for the measured acceptance tests.
