@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haemoglobin — visual direction</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/stage.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/build/three.module.js",
+  "three/addons/": "./vendor/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="labels" aria-live="polite">
+  <svg id="leaders" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+<div id="hud" hidden></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

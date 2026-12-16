@@ -1,29 +1,34 @@
 # STATUS — Gesture-Controlled 3D Presentation
 
-Updated: 2026-12-16 (first room feedback addressed, awaiting physical retest)
+Updated 16 December 2026
 
 ## Where we are
-- Phase 0 (decisions + feasibility) DONE. Work split approved 2026-12-16.
-- Phase 1 viewer implemented on phase1/control-blocker after the approved clutch and pan amendment (7b85de7). Gate not passed. Awaiting real-room acceptance. See [launch guide](README.md#phase-1-on-macos), [evidence and room sheet](PHASE1.md) and [credits](CREDITS.md).
-- VM-side research DONE 2026-12-16: voice + assets summary at research/VOICE_AND_ASSETS_SUMMARY.md (Vosk first for offline English voice; PDB 2DN1/2DN2 CC0 haemoglobin, BodyParts3D CC BY 4.0 anatomy, procedural vessels/RBC/DNA; transcription must be shown in a developing red cell in bone marrow, not a mature RBC).
 
-## Locked decisions
-See KICKOFF_BRIEF.md and SPEC_CONTROLS.md. Do not redesign them; if a locked decision blocks you, report and stop.
-
-## First room trial
-Thomas reported swapped hands, no triangle reset and overly rigid opening timing. The same draft branch now corrects the mirrored labels, checks the roof and horizontal thumb shape, and opens a fixed 3 s window after 500 ms of contact. The presenter has separate live gesture rows and a local distance log for failed attempts. See [retest steps](PHASE1.md#room-retest-after-the-control-fixes).
-
-## Mac software checks
-- 15/15 automated tests passed, including ten simulated single advances and zero motion in two simulated idle minutes.
-- Local Vosk selected. Synthetic audio produced 70/70 correct command matches and zero executions in 120 seconds of mixed Cantonese and English. A synthetic microphone recording advanced one stage through the complete audio path.
-- Headless Chrome passed the two-window test with simulated devices and external requests blocked. Synthetic worker outputs also verified live feedback, exported distances, reset and delayed navigation. Room acceptance and Wi-Fi-off cold start remain unverified.
+- **Phase 0 complete.** Thomas approved the work split and the amended clutch and pan controls. See the [kickoff brief](KICKOFF_BRIEF.md) and [locked controls](SPEC_CONTROLS.md).
+- **Phase 1 awaits Thomas's physical retest. The gate has not passed.** The viewer and room-test fixes are on `phase1/control-blocker` in [draft PR #1](https://github.com/thomastototo2009-ai/presentation-system/pull/1), which remains unmerged. The fixes correct handedness, recognise the roof triangle and allow 3 seconds to open the palms after the 500 ms hold.
+- **Phase 2 visual slice merged. Direction approval pending.** Thomas merged [PR #2](https://github.com/thomastototo2009-ai/presentation-system/pull/2) into `main` at `0853ddd`. Thomas must approve the visual direction before the team builds the full journey. The [visual slice](visual/README.md) and the [Phase 1 control viewer](README.md#phase-1-on-macos) still run separately.
 
 ## Next actions
-1. Thomas checks hand labels, the reference triangle and delayed opening first, then runs the room sheet with the built-in camera and extended display, recording lighting, distance, lag, wrong actions and misses. Save the presenter log.
-2. Review any failures, tune thresholds if needed and repeat. Muse reviews the Phase 1 report and branch. Keep later phases gated until Thomas accepts the live mock lesson.
+
+1. Thomas follows the [physical retest steps](PHASE1.md#room-retest-after-the-control-fixes) with the built-in camera. Check the left-fist clutch with right-hand rotation and pan, the roof triangle with touching horizontal thumbs, and delayed opening with neutral lockout. Save the presenter log if a gesture misses.
+2. Thomas completes the [room sheet](PHASE1.md) on extended displays. Record distance, lighting, lag, misses and wrong actions. The offline mock lesson must show no accidental movement or navigation during walking and natural teaching, no noticeable stutter and no presenter controls on the audience screen. Codex addresses failures and Muse reviews the results.
+3. Thomas reviews the [Phase 2 stills, video and 12 direction questions](docs/direction/DIRECTION.md) at presentation size and approves the direction or requests revisions. Keep the full journey on hold pending approval.
+
+## Phase 1 evidence
+
+Thomas reported reversed hands, failed triangle resets and rigid opening timing during the first room trial. The presenter now shows live gesture states and records normalised distances for failed attempts. See the [test report](PHASE1.md) and [credits](CREDITS.md).
+
+- All 15 automated tests passed, including ten simulated single advances and zero movement in two simulated idle minutes.
+- Local Vosk matched 70/70 synthetic commands. Two minutes of synthetic Cantonese and English produced zero executions. A synthetic microphone trial advanced one stage through the complete audio path.
+- Headless Chrome passed the two-window test with simulated devices and external requests blocked. Physical validation of the fixes and a Wi-Fi-off cold start remain outstanding.
+
+## Phase 2 handoff
+
+- The five stops are blood flow → red blood cell → haemoglobin → oxygen binding → β-chain sequence. The [asset credits](visual/assets/hemoglobin/CREDITS.md) record PDB 2DN1 under CC0.
+- The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome at 1080p and with adaptive rendering on a 4K display. The latter uses a lower internal resolution.
+- For future integration, the slice exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})`. The slice vendors Three.js r187 and Phase 1 pins 0.180.0. Use the slice's vendored copy for the integrated stage.
+- Human body to vessels and the DNA scene remain unbuilt. Verify the DNA source and licence before download. The [research summary](research/VOICE_AND_ASSETS_SUMMARY.md) covers voice, assets and the developing red cell context for transcription.
 
 ## Parallel work
-Thomas requested early visual direction and a manual redesign from Claude. Muse reviews both drafts. The 17 December lesson is planned separately without the gesture system. See the manual brief in prompts/PROMPT_CLAUDE_MANUAL.md.
 
-## Gates
-Phase 1 gate: mock lesson on the Mac with natural talk + walking, zero accidental navigation, no noticeable stutter, presenter controls never leak to audience display, fully offline. See KICKOFF_BRIEF.md for the measured acceptance tests.
+Claude has the [manual redesign brief](prompts/PROMPT_CLAUDE_MANUAL.md). Muse reviews the manual and visual drafts. The 17 December lesson is planned separately without the gesture system.
