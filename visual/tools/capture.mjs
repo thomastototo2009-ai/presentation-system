@@ -54,7 +54,7 @@ if (mode === 'stills') {
     ['haemoglobin', 0.3, 'dive'], ['haemoglobin', 0.47, 'membrane'], ['haemoglobin', 0.6, 'crowd'], ['haemoglobin', 0.85, 'arrive'],
     ['haem-o2', 0.5, 'reveal'], ['sequence', 0.45, 'unspool'], ['erythroblast', 0.25, 'rewind'], ['erythroblast', 0.5, 'rewind2'],
     ['erythroblast', 0.7, 'marrow'], ['dna', 0.35, 'into-nucleus'], ['dna', 0.55, 'chromatin'], ['dna', 0.75, 'nucleosomes'],
-    ['q-factors', 0.6, 'factors-arrive'], ['q-polymerase', 0.25, 'polymerase-lands'], ['q-polymerase', 0.6, 'copying'],
+    ['q-B2', 0.6, 'factors-arrive'], ['q-B3', 0.25, 'polymerase-lands'], ['q-B3', 0.6, 'copying'],
     ['mrna-export', 0.3, 'release'], ['mrna-export', 0.6, 'to-pore'], ['ribosome', 0.5, 'assembly'], ['translation', 0.5, 'elongation'],
     ['folding', 0.3, 'fold'], ['folding', 0.55, 'fold2'], ['folding', 0.8, 'assemble'],
   ];

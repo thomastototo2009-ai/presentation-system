@@ -14,7 +14,8 @@
     "capture:stills4k": "node tools/capture.mjs stills --size 1920x1080 --scale 2 --params maxpx=8294400 --out captures",
     "capture:video": "node tools/capture.mjs video --out captures",
     "capture:perf": "node tools/capture.mjs perf --size 1920x1080 --scale 2",
-    "test:advance": "node tools/test-advance.mjs"
+    "test:advance": "node tools/test-advance.mjs",
+    "test:questions": "node --test content/"
   },
   "dependencies": {
     "three": "0.187.0"
