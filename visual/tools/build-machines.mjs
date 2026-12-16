@@ -1,5 +1,6 @@
 // Builds the stylised molecular machines for the DNA -> RNA -> protein segment:
-// RNA polymerase, ribosome (small + large subunit), nuclear pore complex and tRNA.
+// RNA polymerase, ribosome (small + large subunit), nuclear pore complex, tRNA, histones and
+// transcription factors.
 //
 //   npm run build:machines        (from visual/)
 //
@@ -229,6 +230,42 @@ const CODON = 19; // 3 nucleotides at the renderer's 6.3 A spacing
   manifest.machines.histone = {
     surface: pack('hist', beads, { grid: 2.4, blob: 0.85, radScale: 1.0, aoReach: 14 }),
     anchors: { wrapRadius: 42, wrapPitch: 26, wrapTurns: 1.67 },
+  };
+}
+
+// ---------------------------------------------------------------- transcription factors
+// local frame: DNA axis = x through the origin; each factor sits astride the helix (+y side)
+// and grips it through a DNA channel. TATA-box factor: a saddle ~70 A long (TBP plus partners,
+// simplified); smaller sequence-specific factor ~50 A (CCAAT- and CACCC-box binders).
+{
+  const sdf = (p) => {
+    let d = ellipsoid(p, [0, 16, 0], [36, 26, 30]);
+    d = smin(d, ellipsoid(p, [-4, -2, 17], [28, 18, 11]), 10); // saddle flanks reaching round the DNA
+    d = smin(d, ellipsoid(p, [4, -2, -17], [28, 18, 11]), 10);
+    d = smin(d, sphere(p, [-14, 38, 6], 15), 10);
+    d += fbm(p, 1 / 12, 61) * 2.8;
+    d = smax(d, -(len(0, p[1], p[2]) - 11.5), 4); // DNA channel along x
+    return d;
+  };
+  const beads = beadsFor(sdf, [[-50, -30, -40], [50, 60, 40]], { spacing: 3.2, radius: 2.4, shell: 8, seed: 63 });
+  manifest.machines.tfSaddle = {
+    surface: pack('tfS', beads, { grid: 2.4, blob: 0.85, radScale: 1.0, aoReach: 14 }),
+    anchors: { top: [0, 44, 0] },
+  };
+}
+{
+  const sdf = (p) => {
+    let d = ellipsoid(p, [0, 15, 0], [24, 20, 20]);
+    d = smin(d, sphere(p, [10, 30, -6], 11), 8);
+    d = smin(d, ellipsoid(p, [0, 0, 13], [16, 13, 8]), 8); // grips one side of the helix
+    d += fbm(p, 1 / 10, 71) * 2.2;
+    d = smax(d, -(len(0, p[1], p[2]) - 11.5), 4);
+    return d;
+  };
+  const beads = beadsFor(sdf, [[-34, -22, -28], [34, 48, 28]], { spacing: 2.8, radius: 2.1, shell: 7, seed: 73 });
+  manifest.machines.tf = {
+    surface: pack('tf', beads, { grid: 2.2, blob: 0.85, radScale: 1.0, aoReach: 12 }),
+    anchors: { top: [0, 36, 0] },
   };
 }
 

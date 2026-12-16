@@ -17,9 +17,9 @@ export function createLabels(root, svg) {
     let it = items.get(spec.id);
     if (it) return it;
     const el = document.createElement('div');
-    el.className = spec.kind === 'title' ? 'title' : spec.kind === 'question' ? 'question'
+    el.className = spec.kind === 'title' ? 'title' : spec.kind === 'question' ? 'question' : spec.kind === 'choice' ? 'choice' + (spec.long ? ' long' : '')
       : 'tag' + (spec.small ? ' small' : '') + (spec.letter ? ' letter' : '') + (spec.accent ? ' accent' : '');
-    el.innerHTML = spec.kind === 'title'
+    el.innerHTML = spec.kind === 'choice' ? spec.html : spec.kind === 'title'
       ? `<div class="t">${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`
       : spec.kind === 'question'
         ? `<div class="eyebrow">Question</div><div class="qt">${spec.text}</div>`
@@ -37,7 +37,7 @@ export function createLabels(root, svg) {
     return it;
   }
 
-  /** specs: [{id, kind: 'title'|'tag'|'question', text, sub, small, letter, center, color, opacity, anchor(): Vector3, camera, offset: [x, y] in vh}] */
+  /** specs: [{id, kind: 'title'|'tag'|'question'|'choice', html (choice), reveal (choice, 0-1), text, sub, small, letter, center, color, opacity, anchor(): Vector3, camera, offset: [x, y] in vh}] */
   function update(specs) {
     const w = window.innerWidth, h = window.innerHeight, vh = h / 100;
     const seen = new Set();
@@ -47,7 +47,8 @@ export function createLabels(root, svg) {
       const o = Math.max(0, Math.min(1, spec.opacity));
       it.el.style.opacity = o.toFixed(3);
       const rise = (1 - o) * 0.9 * vh;
-      if (spec.kind === 'title' || spec.kind === 'question') {
+      if (spec.kind === 'choice') it.el.style.setProperty('--r', Math.max(0, Math.min(1, spec.reveal ?? 0)).toFixed(3));
+      if (spec.kind === 'title' || spec.kind === 'question' || spec.kind === 'choice') {
         it.el.style.transform = spec.kind === 'title' ? `translate3d(0, ${rise.toFixed(1)}px, 0)` : `translate3d(-50%, ${rise.toFixed(1)}px, 0)`;
         continue;
       }

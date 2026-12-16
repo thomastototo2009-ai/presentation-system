@@ -11,6 +11,11 @@ Updated 16 December 2026
   - In the room test, all gestures were detected.
   - To reset between gestures, Thomas opens both hands until the status shows **Idle**.
 - **Phase 2 full journey approved and merged.** Thomas approved the visual direction (PR #2) and then the full 21-stop journey, which was merged into `main` through [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6).
+- **Six transcription checkpoints built, awaiting Thomas's approval.** They are on branch `phase2/transcription-checkpoints`, unmerged. They take the journey to 33 stops.
+  - Each checkpoint freezes the picture and shows a question with lettered options for phone answers. **next** reveals the correct option with a one-line explanation.
+  - A new scene shows transcription factors binding the real HBB promoter boxes.
+  - The questions are adapted from HHMI BioInteractive (CC BY-NC-SA 4.0, recorded in [visual/CREDITS.md](visual/CREDITS.md)).
+  - Review: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#transcription-checkpoints-new-for-approval).
   - The journey:
     - opening: human body → blood vessels → blood flow;
     - the approved red cell → haemoglobin → sequence section;
@@ -21,14 +26,15 @@ Updated 16 December 2026
 
 ## Next actions
 
-1. **Thomas** completes the [room sheet](PHASE1.md) on extended displays.
+1. **Thomas** reviews the six transcription checkpoints (stills, video, 7 judgement items) and approves or requests changes. The branch stays unmerged until then.
+2. **Thomas** completes the [room sheet](PHASE1.md) on extended displays.
    - Record distance, lighting, lag, misses and wrong actions.
    - The offline mock lesson must show:
      - no accidental movement or navigation during walking and natural teaching;
      - no noticeable stutter;
      - no presenter controls on the audience screen.
    - Codex addresses failures and Muse reviews the results.
-2. **Codex** raises the Phase 1 stage cap from 11 to 21 (`web/controls.js`, `last = 11`), so gestures reach every stop. Phase 2 deliberately did not touch Phase 1 files.
+3. **Codex** raises the Phase 1 stage cap from 11 to 33 (`web/controls.js`, `last = 11`), so gestures reach every stop. It was 21 before the checkpoints. Phase 2 deliberately did not touch Phase 1 files.
 
 ## Phase 1 evidence
 
@@ -42,7 +48,11 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
 
 ## Phase 2 handoff
 
-- **21 stops**, listed in [visual/README.md](visual/README.md#the-21-stops). Five of them are question stops: the picture freezes and a card appears; the next advance reveals the answer.
+- **33 stops**, listed in [visual/README.md](visual/README.md#the-33-stops):
+  - 5 open question stops;
+  - 6 checkpoints, each followed by its reveal stop.
+  
+  At every question or checkpoint the picture freezes and a card appears; the next advance reveals the answer.
 - **Asset licences** are recorded beside each asset:
   - PDB 2DN1 and 1BNA: CC0;
   - BodyParts3D 4.0: CC BY 4.0, **attribution required on the credits slide**;
@@ -65,14 +75,15 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
     - an `applyState` stage change animates only the leg to that stage, and re-sent identical states never move anything;
     - a jump of several stages, such as Home, End or a non-adjacent stage, cuts to the neighbouring stop and flies only the last leg.
   - **The test** is `npm run test:advance`. It covers the following, and all pass:
-    - next once per stop, 1 → 21, with a 10 s hold each, then previous all the way back;
+    - next once per stop, with a 10 s hold each, then previous all the way back: 1 → 21 on the merged journey, and 1 → 33 with the checkpoints (64 of 64);
     - a held key;
     - three quick presses;
     - a mid-flight reversal;
-    - 40 single `applyState` stage changes, each with a 10 s hold;
+    - single `applyState` stage changes, each with a 10 s hold: 40 on the merged journey, 64 with the checkpoints;
     - an `applyState` jump.
 - **Integration.**
-  - The page exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})` for stages 1–21.
+  - The page exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})` for stages 1–33.
+  - The `presentation:stop` event carries each checkpoint's question, options and correct answer, for a future phone-poll link.
   - The page vendors Three.js r187; Phase 1 pins 0.180.0. Use the page's vendored copy for the integrated stage.
 
 ## Parallel work

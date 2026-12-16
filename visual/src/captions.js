@@ -1,5 +1,7 @@
 // Every word the audience sees. Few, large, English. Titles belong to stops (story position S);
-// tags belong to the picture (scene position L), so they stay up while a question is asked.
+// tags belong to the picture (scene position L), so they stay up while an open question is asked.
+// Checkpoint cards (question + lettered options) hide the picture's tags so nothing gives the
+// answer away; the reveal stop lights the correct option and may add the tag that names it.
 import { range, smooth } from './ease.js';
 import { STOPS } from './story.js';
 
@@ -8,6 +10,18 @@ const COMP = { A: 'T', T: 'A', G: 'C', C: 'G' };
 const LETTER = { A: '#8af5bb', T: '#ff9aa4', G: '#ffdc85', C: '#93cbff', U: '#ff9be6' };
 const L_ = (b) => `<b style="color:${LETTER[b]}">${b}</b>`;
 const word = (w) => [...w].map(L_).join('');
+
+function checkpointHtml(c) {
+  const opts = c.options.length
+    ? `<div class="opts n${c.options.length}">${c.options.map((o, k) =>
+      `<div class="opt${k === c.correct ? ' correct' : ''}"><span class="k">${'ABCD'[k]}</span><span>${o}</span></div>`).join('')}</div>`
+    : `<div class="open">Answer: <span class="a">${c.answer}</span></div>`;
+  const dg = c.diagram ? `<div class="diagram">
+      <span class="lab">Template strand (DNA)</span><span class="end">3′</span>${[...c.diagram.template].map((b) => `<span class="b">${L_(b)}</span>`).join('')}<span class="end">5′</span>
+      <span class="lab">mRNA</span><span class="end">5′</span>${[...c.diagram.mrna].map((b) => `<span class="b"><span class="qm">?</span><span class="am">${L_(b)}</span></span>`).join('')}<span class="end">3′</span>
+    </div>` : '';
+  return `<div class="eyebrow">Checkpoint</div><div class="qt">${c.question}</div>${dg}${opts}<div class="why">${c.explain}</div>`;
+}
 
 export function captionSpecs(S, L, w) {
   // fade in on arrival, out as soon as we leave
@@ -59,10 +73,30 @@ export function captionSpecs(S, L, w) {
     title('folding', 'DNA → RNA → protein', 'The β-globin gene, copied and translated, folds into haemoglobin', 0.05),
   ];
 
-  // questions
+  // open questions
   STOPS.forEach((st, i) => {
     if (st.question) specs.push({ id: 'q-' + st.id, kind: 'question', text: st.question, opacity: at(i, 0.5, 0.18) });
   });
+
+  // checkpoints: one card from the question stop (i) through its reveal stop (i + 1)
+  let cardVis = 0;
+  const span = (i) => smooth(range(S, i - 0.5, i)) * (1 - smooth(range(S, i + 1, i + 1.18)));
+  STOPS.forEach((st, i) => {
+    if (!st.checkpoint) return;
+    const o = span(i);
+    cardVis = Math.max(cardVis, o);
+    specs.push({ id: 'c-' + st.id, kind: 'choice', html: checkpointHtml(st.checkpoint), long: st.checkpoint.question.length > 70, opacity: o, reveal: smooth(range(S, i + 0.1, i + 0.9)) });
+  });
+  // the picture's own tags step back while a checkpoint card is up
+  for (const sp of specs) if (sp.kind === 'tag') sp.opacity *= 1 - cardVis;
+  // ... except these, which belong to a checkpoint
+  const revealAt = (id) => { const r = idx(id); return smooth(range(S, r - 0.6, r)) * (1 - smooth(range(S, r, r + 0.18))); };
+  specs.push(
+    tag('k-factors', 'Transcription factors', revealAt('a-factors'), w.nano, 'factorsUp', [-6, 9]),
+    tag('k-pol', 'RNA polymerase', revealAt('a-polymerase'), w.nano, 'polymerase', [18, 9]),
+    tag('k-rna', 'mRNA', revealAt('a-product'), w.nano, 'rnaHead', [-12, -4]),
+    tag('k-template', 'Template strand', span(idx('q-template')), w.nano, 'aheadTemplate', [6, 10]),
+  );
 
   // amino-acid names along the unspooled chain (sequence + sickle stops)
   const seqVis = smooth(range(L, 5.94, 6)) * (1 - smooth(range(L, 7.0, 7.12)));
