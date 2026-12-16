@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Presenter · Control check</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <header>
+      <h1>Presenter <small>Control check</small></h1>
+      <output id="link">Stage closed</output><button id="launch">Open stage ↗</button>
+    </header>
+    <main>
+      <section>
+        <div class="preview"><canvas aria-label="Model preview"></canvas><span id="number"></span></div>
+        <div class="row">
+          <strong id="mode">Live</strong><output id="action">Ready</output
+          ><button data-key="f">Freeze · F</button><button data-key="u">Resume · U</button>
+        </div>
+        <div class="row">
+          <button data-key="p">Previous · P</button><button data-key="n">Next · N</button
+          ><button data-key="-">Zoom out −</button><button data-key="+">Zoom in +</button
+          ><button data-key="r">Reset · R</button>
+        </div>
+        <p>Drag or use arrows to rotate. Pan with right-drag, Shift-drag or WASD. Scroll to zoom.</p>
+        <details>
+          <summary>Gesture and voice guide</summary>
+          <p>
+            Left fist + right pinch to rotate, or right open palm to pan. Release the fist to stop. Hold
+            both pinches, then spread or close to zoom.
+          </p>
+          <p>
+            Hold palms together for 0.5 s, then open for next. Hold a triangle for reset. Relax both
+            hands in view after either action.
+          </p>
+          <p>
+            Say “Friday” followed by next stage, previous stage, zoom in, zoom out, reset view, freeze or
+            resume in one utterance.
+          </p>
+        </details>
+      </section>
+      <aside>
+        <div class="row">
+          <h2>Hands</h2>
+          <button id="camera">Start camera</button>
+        </div>
+        <select id="picker" aria-label="Camera">
+          <option value="">Default camera</option>
+        </select>
+        <video muted playsinline></video>
+        <label><input type="checkbox" id="swap" /> Swap hand labels</label>
+        <output id="tracking">Camera off</output><strong id="gesture">Idle</strong>
+        <div class="row">
+          <h2>Friday</h2>
+          <button id="voice">Start voice</button>
+        </div>
+        <output id="speech">Voice off</output>
+        <h2>Presenter notes</h2>
+        <textarea aria-label="Presenter notes" placeholder="Private to this window"></textarea>
+        <div class="row"><output id="counts">0 events</output><button id="export">Save log</button></div>
+      </aside>
+    </main>
+    <script src="/vosk/vosk.js"></script>
+    <script type="module" src="presenter.js"></script>
+  </body>
+</html>
