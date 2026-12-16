@@ -4,9 +4,17 @@ import { triangle } from './triangle.js'
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const length3 = (a, b) => Math.hypot(distance(a, b), a.z - b.z)
 const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
-export const dwell = { together: 500, triangle: 650, zoom: 200, rotate: 100, pan: 150, neutral: 200 }
+export const dwell = {
+  down: 500,
+  up: 500,
+  triangle: 650,
+  zoom: 200,
+  rotate: 100,
+  pan: 150,
+  neutral: 200,
+}
 const maxGap = 220
-export const armedWindow = 3000
+const discrete = { down: 'next', up: 'previous', triangle: 'reset' }
 
 export function hand(points, aspect) {
   const p = points.map(({ x, y, z }) => ({ x, y: y / aspect, z: z ?? 0 }))
@@ -17,19 +25,31 @@ export function hand(points, aspect) {
     const straight =
       length3(p[i], p[i - 3]) /
       (length3(p[i], p[i - 1]) + length3(p[i - 1], p[i - 2]) + length3(p[i - 2], p[i - 3]))
-    return { extended: reach > 1.14 && straight > 0.85, curled: reach < 0.99 && straight < 0.85 }
-  })
-  // In prayer the fingers are edge-on. Use their projected MCP-to-tip axes
-  // rather than requiring a front-facing palm or four extended 3D fingers.
-  const directions = [8, 12, 16, 20].map((i) => {
-    const dx = p[i].x - p[i - 3].x,
-      rise = p[i - 3].y - p[i].y
-    const degrees = (Math.atan2(dx, rise) * 180) / Math.PI
-    return { degrees: Math.round(degrees), up: rise > 0.32 * scale && Math.abs(degrees) <= 40 }
+    return {
+      straight,
+      extended: reach > 1.14 && straight > 0.85,
+      curled: reach < 0.99 && straight < 0.85,
+    }
   })
   const fist = fingers.every((f) => f.curled)
   const pinch = !fist && length3(p[4], p[8]) < 0.35 * scale
   const open = !pinch && fingers.every((f) => f.extended)
+  // Compare index knuckle to fingertip in aspect-corrected image space.
+  // A bent wrist can aim down even when the fingertip is near the wrist.
+  const dx = p[8].x - p[5].x,
+    dy = p[8].y - p[5].y
+  const angle = (Math.atan2(dx, -dy) * 180) / Math.PI
+  const other = fingers.slice(1)
+  const pointing =
+    !pinch &&
+    !fist &&
+    fingers[0].straight > 0.87 &&
+    distance(p[8], p[5]) >= 0.5 * scale &&
+    other.every((f) => !f.extended) &&
+    other.filter((f) => f.curled || f.straight < 0.85).length >= 2
+  let direction = null
+  if (pointing && Math.abs(angle) <= 35) direction = 'up'
+  if (pointing && Math.abs(angle) >= 145) direction = 'down'
   return {
     scale,
     fist,
@@ -37,14 +57,20 @@ export function hand(points, aspect) {
     open,
     palm: midpoint(p[0], p[9]),
     grip: midpoint(p[4], p[8]),
-    directions,
-    profile: distance(p[5], p[17]) < 0.46 * scale && distance(p[8], p[16]) < 0.5 * scale,
-    spread:
-      !pinch && !fist && fingers.filter((f, i) => f.extended && p[8 + i * 4].y <= p[0].y).length >= 2,
+    pointing,
+    direction,
+    indexDegrees: Math.round(angle),
     wrist: p[0],
-    upright: !pinch && !fist && directions.filter((d) => d.up).length >= 3,
     points: p,
   }
+}
+
+function describeHand(h) {
+  if (!h) return 'small'
+  if (h.pointing) return 'point ' + (h.direction ?? 'sideways')
+  if (h.fist) return 'fist'
+  if (h.pinch) return 'pinch'
+  return h.open ? 'open' : 'relaxed'
 }
 
 // The worker mirrors the incoming frame. On Thomas's camera the detector
@@ -64,66 +90,40 @@ export function cameraPose({ labels, landmarks, aspect }, swap = false) {
       side: side ?? 'Unknown',
       score,
       reliable,
-      fingerDegrees: h?.directions.map((d) => d.degrees) ?? null,
-      upright: h?.upright ?? false,
-      profile: h?.profile ?? false,
-      shape: !h ? 'small' : h.fist ? 'fist' : h.pinch ? 'pinch' : h.open ? 'open' : 'relaxed',
+      indexDegrees: h?.indexDegrees ?? null,
+      direction: h?.direction ?? null,
+      shape: describeHand(h),
     }
   })
   const diagnostics = tracked.length === 2 ? triangle(...tracked) : undefined
-  const prayer = prayerPose(tracked)
   return {
-    ...pose(hands, diagnostics, prayer),
+    ...pose(hands, diagnostics, tracked),
     detected,
     triangle: diagnostics,
     handCount: landmarks.length,
-    wristDistance: prayer?.gap ?? null,
   }
-}
-
-// Prayer is symmetric. It can use two tracks even when overlapping hands
-// receive ambiguous or duplicate labels. Never infer a clutch from this.
-function prayerPose(tracked) {
-  if (tracked.length === 1 && tracked[0].upright) {
-    const { wrist, scale, profile } = tracked[0]
-    return { kind: 'single', wrist, scale, profile }
-  }
-  if (tracked.length !== 2) return
-  const [a, b] = tracked
-  const scale = (a.scale + b.scale) / 2
-  const gap = distance(a.wrist, b.wrist) / scale
-  if (Math.max(a.scale, b.scale) > 1.65 * Math.min(a.scale, b.scale)) return { gap }
-  const bothUp = a.upright && b.upright
-  if (bothUp && gap <= 1.35 && Math.abs(a.wrist.y - b.wrist.y) <= 0.8 * scale)
-    return { kind: 'together', gap, scale, wrist: midpoint(a.wrist, b.wrist) }
-  if ((a.upright || a.spread) && (b.upright || b.spread) && Math.abs(a.wrist.x - b.wrist.x) >= 2 * scale)
-    return {
-      kind: 'apart',
-      gap,
-      scale,
-      lowX: Math.min(a.wrist.x, b.wrist.x),
-      highX: Math.max(a.wrist.x, b.wrist.x),
-    }
-  return { kind: bothUp ? 'opening' : undefined, gap }
 }
 
 export function pose(
   { Left: l, Right: r },
   diagnostics = l && r && triangle(l, r),
-  prayer = prayerPose([l, r].filter(Boolean)),
+  tracked = [l, r].filter(Boolean),
 ) {
-  // The roof is symmetric. Handedness can be uncertain when the tips touch.
-  // Never use this shortcut to assign a clutch or drag.
+  // Direction and triangle are symmetric. Reserve anatomical labels for the clutch.
   if (diagnostics && !diagnostics.missing.length) return { kind: 'triangle' }
-  if (prayer?.kind) return prayer
+  if (tracked.length !== 2) return { kind: 'lost' }
+  const [a, b] = tracked
+  const s = (a.scale + b.scale) / 2
+  if (Math.max(a.scale, b.scale) > 1.65 * Math.min(a.scale, b.scale)) return { kind: 'lost' }
+  // A duplicate track of a single hand cannot supply the second point.
+  if (a.direction && a.direction === b.direction && distance(a.wrist, b.wrist) > 0.6 * s)
+    return { kind: a.direction }
   if (!l || !r) return { kind: 'lost' }
-  const s = (l.scale + r.scale) / 2
-  if (Math.max(l.scale, r.scale) > 1.65 * Math.min(l.scale, r.scale)) return { kind: 'lost' }
   if (l.fist && r.pinch) return { kind: 'rotate', point: r.grip }
   if (l.fist && r.open) return { kind: 'pan', point: r.palm }
   const span = distance(l.grip, r.grip)
   if (l.pinch && r.pinch && span > 0.72 * s) return { kind: 'zoom', span }
-  if (!l.pinch && !r.pinch && !l.upright && !r.upright) return { kind: 'neutral' }
+  if (l.fist === r.fist && !l.pinch && !r.pinch && !l.pointing && !r.pointing) return { kind: 'neutral' }
   return { kind: 'idle' }
 }
 
@@ -131,23 +131,13 @@ export class Gestures {
   locked = false
   status = 'Idle'
   cancel() {
-    this.last = this.kind = this.armedUntil = this.anchor = this.contact = undefined
+    this.last = this.kind = this.anchor = undefined
     this.status = this.locked ? 'Return to neutral' : 'Idle'
   }
   step(input, time) {
-    const { point, span } = input
-    let { kind } = input
+    const { kind, point, span } = input
     if (kind === 'lost' || time - this.last > maxGap || time <= this.last) this.cancel()
     if (kind === 'lost') return
-    // A single upright hand can bridge a known close pair. Without prior
-    // wrist evidence, accept only a stationary, edge-on prayer silhouette.
-    if (kind === 'single') {
-      const near = this.contact && distance(input.wrist, this.contact.wrist) <= 0.85 * this.contact.scale
-      if (this.armedUntil !== undefined) kind = near ? 'together' : 'opening'
-      else if (this.contact ? near && (this.contact.pair || input.profile) : input.profile)
-        kind = 'together'
-      else kind = 'idle'
-    }
     this.last = time
     if (this.kind !== kind) {
       this.kind = kind
@@ -163,60 +153,19 @@ export class Gestures {
       }
       return
     }
-    if (this.armedUntil === undefined) {
-      if (kind !== 'together') this.contact = undefined
-      else if (input.wrist && (!this.contact || (input.kind === 'together' && !this.contact.pair)))
-        this.contact = { wrist: input.wrist, scale: input.scale, pair: input.kind === 'together' }
-    }
-    // One fixed window per uninterrupted hold. Jitter while opening must
-    // neither extend the deadline nor force an immediate separation.
-    if (kind === 'together' && this.armedUntil === undefined) {
-      if (elapsed < dwell.together) {
-        this.status = 'Hold prayer · fingers up'
-        return
-      }
-      this.armedUntil = this.since + dwell.together + armedWindow
-    }
-    if (this.armedUntil !== undefined) {
-      if (time > this.armedUntil && kind === 'together') {
-        this.status = 'Expired · separate palms'
-        return
-      }
-      if (time <= this.armedUntil) {
-        if (kind === 'apart') {
-          // For a hold inferred entirely from one profile, a second hand
-          // simply entering the frame beside a stationary hand is insufficient.
-          if (this.contact && !this.contact.pair) {
-            const x = this.contact.wrist.x,
-              margin = 0.35 * this.contact.scale
-            if (!(input.lowX < x - margin && input.highX > x + margin)) {
-              this.status = 'Armed · separate both hands'
-              return
-            }
-          }
-          this.locked = true
-          this.cancel()
-          return ['next']
-        }
-        if (['together', 'opening', 'idle', 'neutral'].includes(kind)) {
-          this.status = 'Armed · open within 3 s'
-          return
-        }
-      }
-      this.armedUntil = this.contact = undefined
-    }
-    if (!['zoom', 'rotate', 'pan', 'triangle'].includes(kind)) {
+    if (kind === 'neutral' || !Object.hasOwn(dwell, kind)) {
       this.status = 'Idle'
       return
     }
     if (elapsed < dwell[kind]) {
-      this.status = 'Hold · ' + kind
+      this.status =
+        kind === 'up' || kind === 'down' ? 'Point both index fingers ' + kind : 'Hold · ' + kind
       return
     }
-    if (kind === 'triangle') {
+    if (Object.hasOwn(discrete, kind)) {
       this.locked = true
       this.cancel()
-      return ['reset']
+      return [discrete[kind]]
     }
     this.status = 'Active · ' + kind
     const prev = this.anchor

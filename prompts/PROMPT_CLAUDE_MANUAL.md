@@ -12,10 +12,10 @@ Read SPEC_CONTROLS.md in this repo for the confirmed gestures. The manual must i
 2. Rotate: left fist + right pinch-drag
 3. Pan: left fist + right open-palm drag
 4. Zoom: two-hand pinch, spread = in, close = out (no fist needed)
-5. Next stage step 1: palms together, hold ~0.5 s to arm
-6. Next stage step 2: open palms to advance; lockout prevents double-jumps
+5. Next stage: both index fingers pointing down for 0.5 s
+6. Previous stage: both index fingers pointing up for 0.5 s
 7. Reset view: hold two-hand triangle
-8. Previous stage: no gesture, voice "Friday, previous stage" or keyboard
+8. Neutral position: relax both hands in view after each stage change to prevent double jumps
 
 Page 3: voice command table (Friday, next/previous stage, zoom in/out, reset view, freeze/resume) and setup notes: MacBook in a fixed gesture zone ~1-2.5 m in front, Center Stage off, wired USB-C/HDMI extended display (never mirror), watch backlight from the big screen, keyboard/mouse backup for everything.
 
