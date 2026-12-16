@@ -5,7 +5,7 @@ Updated 16 December 2026
 ## Where we are
 
 - **Phase 0 complete.** Thomas approved the work split and the amended clutch and pan controls. See the [kickoff brief](KICKOFF_BRIEF.md) and [locked controls](SPEC_CONTROLS.md).
-- **Phase 1 awaits Thomas's physical retest. The gate has not passed.** The viewer and room-test fixes are on `phase1/control-blocker` in [draft PR #1](https://github.com/thomastototo2009-ai/presentation-system/pull/1), which remains unmerged. The latest change recognises prayer-style contact (合十) from close wrists and upward fingers, including partial occlusion. Wait for the 500 ms hold to arm, then separate within 3 seconds.
+- **Phase 1 awaits Thomas's physical retest. The gate has not passed.** The earlier viewer was merged in [PR #1](https://github.com/thomastototo2009-ai/presentation-system/pull/1) at `8a15632`. The prayer gesture fix is on `phase1/control-blocker` in [draft PR #3](https://github.com/thomastototo2009-ai/presentation-system/pull/3). Keep PR #3 unmerged pending Thomas’s retest. The latest change recognises prayer-style contact (合十) from close wrists and upward fingers, including partial occlusion. Wait for the 500 ms hold to arm, then separate within 3 seconds.
 - **Phase 2 visual slice merged. Direction approval pending.** Thomas merged [PR #2](https://github.com/thomastototo2009-ai/presentation-system/pull/2) into `main` at `0853ddd`. Thomas must approve the visual direction before the team builds the full journey. The [visual slice](visual/README.md) and the [Phase 1 control viewer](README.md#phase-1-on-macos) still run separately.
 
 ## Next actions
