@@ -47,6 +47,13 @@ Each stop is a guided position. You can rotate and zoom freely at a stop; **next
 
 **previous** replays the same path backwards at 1.8× speed.
 
+**One input = one stop.** A fly-to only ever covers one leg, between two adjacent stops, and then holds at the stop indefinitely; nothing advances on its own.
+
+- **Held keys and quick presses.** A held key's auto-repeat is ignored. Extra presses in the same direction during a fly-to are ignored, not queued.
+- **Interrupting a fly-to.** Only an explicit opposite input interrupts it, and the journey returns to the stop it left.
+- **Jumps.** For Home, End or a non-adjacent stage, the page cuts to the neighbouring stop and flies only the last leg.
+- **Test.** `npm run test:advance` checks all of this in Chrome. Each stop is held for 10 s, forward and back, by keyboard and by `applyState`. Use `--quick` for 1 s holds.
+
 Every visual parameter is a pure function of one story position `S` (0–20), so reverse playback is exact and frames can be captured deterministically. A question stop shares its scene with the stop before it, so only the card and the freeze change.
 
 Science guardrail: transcription is shown **only** inside the erythroblast in bone marrow (stop 11 onwards). A circulating red cell has no nucleus, and the page never shows DNA or RNA inside one.
@@ -57,7 +64,7 @@ Science guardrail: transcription is shown **only** inside the erythroblast in bo
 |---|---|
 | → · Space · PageDown | next |
 | ← · PageUp | previous |
-| Home / End | jump to the first / last stop (flies through the stops in between) |
+| Home / End | jump to the first / last stop (cuts to its neighbour, then flies the last leg) |
 | R | reset view (eases back over 1.1 s) |
 | drag / right-drag or shift-drag / wheel | rotate / pan / zoom |
 
@@ -80,6 +87,7 @@ presentation.applyState({ stage, yaw, pitch, scale, x, y, frozen })  // same obj
 ```
 
 - Phase 1 sign conventions are mapped for you. Stage is 1-based (1–21) and clamped to the 21 stops.
+- **A stage change animates only the leg to that stage.** Re-sending the same state, which Phase 1 does continuously, never moves anything. A jump of several stages cuts to the neighbouring stop and flies the last leg.
 - **Codex: Phase 1 caps the stage at 11 (`web/controls.js`, `last = 11`). It must be raised to 21 for the whole journey. This branch does not touch Phase 1.**
 - Question stops are ordinary stages: advance past one to reveal its answer. Their freeze is built in, separate from Phase 1's `frozen`.
 - View changes ease with a ~110 ms time constant, so a home/reset or stage change never snaps.

@@ -2,6 +2,8 @@
 
 **Thomas approved this direction.** The full journey (21 stops: human body → … → DNA → RNA → protein) is built on branch `phase2/full-journey`. It is reviewed in [docs/journey/JOURNEY.md](../journey/JOURNEY.md).
 
+**Stage advance changed after Thomas's review: one input = one stop.** A press of next moves exactly one stop and then holds. Key repeat and extra presses can no longer carry the journey on to the end. See [JOURNEY.md, Stage advance](../journey/JOURNEY.md#stage-advance-fix-after-thomass-first-review).
+
 This page is kept as the record of the approved slice. Stop numbers below are the slice's own (1–5); in the full journey they are stops 3, 4, 6, 7 and 8.
 
 The slice runs live in Chrome and fully offline:

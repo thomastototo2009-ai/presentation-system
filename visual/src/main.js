@@ -156,7 +156,9 @@ window.presentation = {
   /**
    * Drop-in for the Phase 1 stage renderer: accepts its whole presenter state
    * { stage (1-based), yaw, pitch, scale, x, y, frozen } and maps it onto this scene.
-   * Stage changes fly; view changes ease; frozen pauses ambient motion.
+   * Stage changes fly; view changes ease; frozen pauses ambient motion. A stage change animates
+   * one leg only: to an adjacent stage it flies; to a distant one it cuts to the neighbouring
+   * stop and flies the last leg. Re-sent identical states never move anything.
    */
   applyState(st) {
     const stop = Math.max(0, Math.min(STOPS.length - 1, (st.stage ?? 1) - 1));
@@ -175,6 +177,8 @@ window.presentation = {
 // ---------------------------------------------------------------- keyboard / mouse backup
 if (params.get('input') !== 'none') {
   addEventListener('keydown', (e) => {
+    // a held key auto-repeats keydown: only the first press of a key counts
+    if (e.repeat) { if (['ArrowRight', 'PageDown', ' ', 'ArrowLeft', 'PageUp'].includes(e.key)) e.preventDefault(); return; }
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); director.next(); }
     else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); director.previous(); }
     else if (e.key === 'r' || e.key === 'R') director.reset();

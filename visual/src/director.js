@@ -1,6 +1,7 @@
 // Stops, transitions and the public stage API. Story position `s` is a float: integer values
 // are stops, fractions are inside a fly-to. Forward transitions play at full length; going
-// back replays the same path in reverse, faster.
+// back replays the same path in reverse, faster. One input = one stop: a fly-to covers one leg
+// only and then holds at the stop until the next explicit input.
 import { UserView } from './camera.js';
 import { easeInOutCubic, window4 } from './ease.js';
 import { STOPS, sceneL } from './story.js';
@@ -8,6 +9,7 @@ import { STOPS, sceneL } from './story.js';
 export { STOPS };
 const BACK_SPEED = 1.8;
 const RESET_TIME = 1.1;
+const LAST = STOPS.length - 1;
 
 export function createDirector({ onStop } = {}) {
   let s = 0, from = 0, to = 0, t = 0, dur = 1;
@@ -17,21 +19,45 @@ export function createDirector({ onStop } = {}) {
   // absolute-state mode (Phase 1 presenter sends whole states): ease the view toward `target`
   let target = null;
 
-  function go(target) {
-    target = Math.max(0, Math.min(STOPS.length - 1, target));
-    const current = Math.round(s);
-    if (target === current && !transitioning) return false;
+  // One input moves exactly one stop. A fly-to only ever covers one leg (two adjacent stops),
+  // so nothing can carry the journey on by itself, and it holds at the stop indefinitely.
+  function fly(target) {
     from = s; to = target; t = 0;
-    const forward = to > from;
-    // sum the fly-to lengths of every stop crossed (jumps play the whole path, faster)
     const lo = Math.min(from, to), hi = Math.max(from, to);
-    let total = 0;
-    for (let i = Math.floor(lo) + 1; i <= Math.ceil(hi); i++) total += STOPS[i].dur * Math.min(1, Math.min(hi, i) - Math.max(lo, i - 1));
-    const jump = Math.abs(to - from) > 1.01 ? 0.55 : 1;
-    dur = Math.max(0.3, total * jump / (forward ? 1 : BACK_SPEED));
+    const leg = STOPS[Math.ceil(hi)].dur * (hi - lo); // length of the stretch actually travelled
+    dur = Math.max(0.3, leg / (to > from ? 1 : BACK_SPEED));
     userStart = user.clone();
     resetFrom = null;
     transitioning = true;
+  }
+
+  /** relative input (keyboard, clicker, voice): one stop in `dir` (+1 / -1) */
+  function step(dir) {
+    if (!transitioning) {
+      const target = Math.round(s) + dir;
+      if (target < 0 || target > LAST) return false;
+      fly(target);
+      return true;
+    }
+    // during a fly-to: more input in the same direction is ignored (no queue, so a held key or
+    // a double press cannot carry on through the journey); the opposite direction interrupts
+    // and returns to the stop the fly-to left
+    const flyingDir = Math.sign(to - from);
+    if (dir === flyingDir) return false;
+    fly(flyingDir > 0 ? Math.floor(s) : Math.ceil(s));
+    return true;
+  }
+
+  /**
+   * absolute input (Phase 1 applyState, Home / End): show stop `i`. An adjacent stop flies one
+   * leg; a jump of several stops cuts to the neighbour of `i` and flies only the last leg, so a
+   * stage change never flies through the stops in between.
+   */
+  function show(i) {
+    i = Math.max(0, Math.min(LAST, Math.round(i)));
+    if (transitioning ? i === to : i === s) return false;
+    if (Math.abs(i - s) > 1) { s = i - Math.sign(i - s); user = new UserView(); transitioning = false; }
+    fly(i);
     return true;
   }
 
@@ -79,9 +105,9 @@ export function createDirector({ onStop } = {}) {
     get transitioning() { return transitioning; },
     get frozen() { return frozen; },
     // ---- public API (keyboard now; Codex's gesture/voice layer calls the same functions)
-    next: () => go(Math.round(transitioning ? to : s) + 1),
-    previous: () => go(Math.round(transitioning ? to : s) - 1),
-    goTo: (i) => go(i),
+    next: () => step(+1),
+    previous: () => step(-1),
+    goTo: (i) => show(i),
     reset() { if (transitioning) return; resetFrom = user.clone(); resetT = 0; },
     rotate(dAz, dPol) { if (!inputAllowed()) return; resetFrom = null; user.az += dAz; user.pol += dPol; },
     zoom(factor) { if (!inputAllowed()) return; resetFrom = null; user.zoom = Math.min(3.5, Math.max(0.45, user.zoom * factor)); },

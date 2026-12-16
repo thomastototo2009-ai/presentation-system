@@ -13,6 +13,38 @@ cd visual && npm run serve      # then open http://127.0.0.1:8080/ on the big sc
 
 **F** fullscreen · **→** next (also reveals a question's answer) · **←** back · **Home/End** first/last stop. More detail is in [visual/README.md](../../visual/README.md).
 
+## Stage advance (fix after Thomas's first review)
+
+Thomas found that one press of **next** made the animation keep flying through the stops to the end.
+
+**Cause.** Two things combined:
+
+- A held key auto-repeats.
+- Every press during a 4–8 s fly-to moved the target one stop further.
+
+Together they chained the journey on to the end.
+
+**Fix: one input = exactly one stop, then the page holds there indefinitely.**
+
+- **Key repeat** is ignored.
+- **Extra presses during a fly-to** are ignored in the same direction, not queued.
+- **Interrupting a fly-to** takes an explicit opposite input, which returns to the stop it left.
+- **Phase 1 `applyState` stage changes** animate only the leg to that stage. Identical re-sent states never move anything.
+- **Jumps** of several stages cut to the neighbouring stop and fly only the last leg.
+
+**Test: `npm run test:advance`.** Results from this branch, run in Chrome on the M4 with real key events. **All passed.**
+
+| Case | Result |
+|---|---|
+| → once per stop, from stop 1 to 21, then ← back to stop 1. Each stop waits 10 s and must not move. | 40 of 40: each press landed on the adjacent stop, never flew past it, and stayed still for 10 s |
+| Hold → for 1.5 s (auto-repeat), from stop 3 | exactly one stop |
+| Three presses of PageDown within 0.6 s, from stop 6 | exactly one stop |
+| → then ← mid-flight | returns to the stop it left |
+| 40 single `applyState` stage changes, each re-sent 10 times, each held for 10 s | each lands on the adjacent stop only |
+| `applyState` jump from stage 4 to 9 | cuts to 8, flies 8 → 9 only |
+
+**Thomas to retest before merge:** press next once and wait. It must stay on the next stop.
+
 ## Video
 
 [journey-1920x1080.mp4](journey-1920x1080.mp4) plays all 21 stops forward in 2 min 24 s: 1080p, 30 fps, deterministic frames, with a 2.5 s hold at each stop and 4 s at the end. It is compressed to 21 MB for the repo; a higher-quality (CRF 18, about 200 MB) render can be regenerated with `npm run capture:video`.
