@@ -1,16 +1,30 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Presenter · Control check</title>
+  <title>Presenter · From the body to DNA</title>
   <link rel="stylesheet" href="style.css" />
   <body>
     <header>
-      <h1>Presenter <small>Control check</small></h1>
-      <output id="link">Stage closed</output><button id="launch">Open stage ↗</button>
+      <h1>Presenter <small>From the body to DNA</small></h1>
+      <output id="cadence"></output><output id="link">Stage closed</output
+      ><button id="launch">Open stage ↗</button>
     </header>
     <main>
       <section>
-        <div class="preview"><canvas aria-label="Model preview"></canvas><span id="number"></span></div>
+        <div class="preview" id="pad">
+          <div class="row"><span id="number">01</span> / 21 <output id="flight"></output></div>
+          <h2 id="current"></h2>
+          <div id="nextStop"></div>
+          <output id="transform"></output>
+        </div>
+        <div class="poll">
+          <div class="row">
+            <h2>Audience</h2>
+            <output id="roomStatus"></output><button id="room" hidden>Open room</button>
+          </div>
+          <output id="votes"></output>
+          <div id="bars"></div>
+        </div>
         <div class="row">
           <strong id="mode">Live</strong><output id="action">Ready</output
           ><button data-key="f">Freeze · F</button><button data-key="u">Resume · U</button>

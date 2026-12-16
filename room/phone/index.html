@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Answer · From the body to DNA</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="phone.css" />
+  <main>
+    <header>From the body to DNA <span id="room"></span></header>
+    <form hidden>
+      <label>Room code<input inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required /></label
+      ><button>Join</button>
+    </form>
+    <p id="status" role="status">Joining…</p>
+    <h1></h1>
+    <section></section>
+    <p id="why"></p>
+    <button hidden id="retry">Reconnect</button>
+  </main>
+  <script type="module" src="phone.js"></script>
+</html>
