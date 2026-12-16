@@ -49,6 +49,15 @@ export function raw(landmarks) {
     labels: [
       { categoryName: 'Right', score: 0.98 },
       { categoryName: 'Left', score: 0.97 },
-    ],
+    ].slice(0, landmarks.length),
   }
+}
+
+// Edge-on prayer profile with the little finger partially occluded. The
+// projected MCP row is narrow and the old four-extended-fingers test fails.
+export function profile(x = 0.5) {
+  const p = points('open', x)
+  for (const pt of p) pt.x = x + (pt.x - x) * 0.35
+  p[20].y = 0.49
+  return p
 }

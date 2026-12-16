@@ -116,6 +116,11 @@ const stopCamera = camera({
         ms: Math.round(time),
         pose: input.kind,
         status: el('gesture').textContent,
+        handCount: input.handCount ?? 0,
+        wristDistance: input.wristDistance ?? null,
+        prayerHoldMs: gestures.kind === 'together' ? Math.round(time - gestures.since) : 0,
+        armedRemainingMs:
+          gestures.armedUntil === undefined ? null : Math.max(0, Math.round(gestures.armedUntil - time)),
         hands: input.detected ?? [],
         swap: el('swap').checked,
         triangle: input.triangle ?? null,
