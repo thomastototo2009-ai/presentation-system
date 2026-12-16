@@ -6,7 +6,7 @@ Updated: 2026-12-16 (Phase 2 visual direction slice ready for Thomas's approval;
 - Phase 0 (decisions + feasibility) DONE. Work split approved 2026-12-16.
 - Phase 1 STARTED on Thomas's Mac 2026-12-16: Codex read the locked docs, stopped on two spec gaps (left-fist clutch vs two-handed gestures; pan had no gesture), branch phase1/control-blocker, draft PR #1 open unmerged, no viewer code yet. Thomas approved the amendment same day (below); reply for Codex given to Thomas to paste — Codex resumption unconfirmed.
 - Phase 2 visual direction READY FOR THOMAS'S APPROVAL, 2026-12-16. Claude did this early, before the Phase 1 gate, at Thomas's request.
-  - Branch `phase2/visual-direction`; PR open and NOT merged.
+  - Branch `phase2/visual-direction`; PR #2 open and NOT merged.
   - Contents: a slice under `visual/` covering red blood cell → haemoglobin, with transitions in and out. The five stops are blood flow → red blood cell → haemoglobin → oxygen binding → β-chain sequence.
   - Haemoglobin data is PDB 2DN1, licence CC0, recorded in `visual/assets/hemoglobin/CREDITS.md`.
   - Runs at 60 fps on the M4 at 1080p and on a 4K screen, using adaptive render resolution. Fully offline.
