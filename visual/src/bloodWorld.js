@@ -1,10 +1,11 @@
-// Blood world, units = micrometres. Story positions handled here: 0 -> ~1.5
+// Blood world, units = micrometres. Local positions s = L - 2 (see story.js): ~-0.64 -> ~1.5
+//   <0     arriving from the dive into the radial artery
 //   0      Blood flow inside a small vessel (camera drifts with the stream)
 //   0-1    fly alongside one red blood cell and match its speed
 //   1      Red blood cell (biconcave disc, Evans & Fung 1972 profile)
 //   1-1.5  dive into the membrane (hand-off to the molecule world)
 import * as THREE from 'three';
-import { range, smooth, lerp, easeInOutCubic, easeInCubic, mulberry32 } from './ease.js';
+import { range, smooth, lerp, easeInOutCubic, easeInCubic, easeOutCubic, mulberry32 } from './ease.js';
 import { poseCamera } from './camera.js';
 
 export const RBC_DIAMETER = 7.82; // µm (Evans & Fung 1972)
@@ -217,7 +218,12 @@ export function createBloodWorld({ envTex, aspect }) {
     if (faceDir.dot(SIDE) < 0) faceDir.negate();
     pos1.copy(heroPos).addScaledVector(SIDE, 15.5);
 
-    if (s <= 1) {
+    if (s < 0) {
+      // arriving from the artery dive: glide down the lumen and settle into the stop-0 view
+      const k = easeOutCubic(range(s, -0.64, 0));
+      camPos.copy(pos0).add(new THREE.Vector3(2.5 * (1 - k), -1.5 * (1 - k), -110 * (1 - k)));
+      camTgt.copy(tgt0).add(new THREE.Vector3(-2 * (1 - k), 1 * (1 - k), -40 * (1 - k)));
+    } else if (s <= 1) {
       const eLook = easeInOutCubic(range(s, 0.0, 0.75));
       const ePos = easeInOutCubic(range(s, 0.1, 1));
       camPos.lerpVectors(pos0, pos1, ePos);

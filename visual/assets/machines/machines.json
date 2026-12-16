@@ -1,0 +1,246 @@
+{
+ "units": "angstrom",
+ "note": "Stylised shapes at real overall size; not atomic structures.",
+ "machines": {
+  "polymerase": {
+   "surface": {
+    "positions": {
+     "offset": 0,
+     "length": 66642,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 266568,
+     "length": 66642,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 533136,
+     "length": 133296,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 1066320,
+     "length": 22214,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 22214,
+    "triangleCount": 44432
+   },
+   "anchors": {
+    "rnaExitIn": [
+     -24,
+     6,
+     -8
+    ],
+    "rnaExit": [
+     -42.8,
+     53,
+     -76.3
+    ],
+    "active": [
+     4,
+     0,
+     0
+    ],
+    "body": [
+     -10,
+     40,
+     40
+    ]
+   }
+  },
+  "ssu": {
+   "surface": {
+    "positions": {
+     "offset": 1088536,
+     "length": 55086,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 1308880,
+     "length": 55086,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 1529224,
+     "length": 110136,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 1969768,
+     "length": 18362,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 18362,
+    "triangleCount": 36712
+   }
+  },
+  "lsu": {
+   "surface": {
+    "positions": {
+     "offset": 1988132,
+     "length": 95928,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 2371844,
+     "length": 95928,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 2755556,
+     "length": 191856,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 3522980,
+     "length": 31976,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 31976,
+    "triangleCount": 63952
+   }
+  },
+  "ribosome": {
+   "anchors": {
+    "E": [
+     -19,
+     0,
+     0
+    ],
+    "P": [
+     0,
+     0,
+     0
+    ],
+    "A": [
+     19,
+     0,
+     0
+    ],
+    "ptc": [
+     8,
+     74,
+     0
+    ],
+    "tunnelExit": [
+     8,
+     182,
+     -103.5
+    ],
+    "codon": 19
+   }
+  },
+  "npc": {
+   "surface": {
+    "positions": {
+     "offset": 3554956,
+     "length": 142839,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 4126312,
+     "length": 142839,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 4697668,
+     "length": 285180,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 5838388,
+     "length": 47613,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 47613,
+    "triangleCount": 95060
+   },
+   "anchors": {
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "channelRadius": 230,
+    "ringRadius": 520
+   }
+  },
+  "trna": {
+   "surface": {
+    "positions": {
+     "offset": 5886004,
+     "length": 14946,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 5945788,
+     "length": 14946,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 6005572,
+     "length": 29832,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 6124900,
+     "length": 4982,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 4982,
+    "triangleCount": 9944
+   },
+   "anchors": {
+    "anticodon": [
+     0,
+     0,
+     0
+    ],
+    "elbow": [
+     -30,
+     62,
+     0
+    ],
+    "cca": [
+     34,
+     78,
+     0
+    ]
+   }
+  },
+  "histone": {
+   "surface": {
+    "positions": {
+     "offset": 6129884,
+     "length": 25422,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 6231572,
+     "length": 25422,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 6333260,
+     "length": 50820,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 6536540,
+     "length": 8474,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 8474,
+    "triangleCount": 16940
+   },
+   "anchors": {
+    "wrapRadius": 42,
+    "wrapPitch": 26,
+    "wrapTurns": 1.67
+   }
+  }
+ },
+ "bin": "machines.bin"
+}

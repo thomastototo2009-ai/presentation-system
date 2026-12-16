@@ -1,0 +1,209 @@
+{
+ "source": "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International",
+ "release": "BodyParts3D 4.0, part-of tree, 99% polygon reduction (partof_BP3D_4.0_obj_99.zip)",
+ "units": "mm, y up, body faces +z, feet at y = 0",
+ "layers": {
+  "skin": {
+   "fma": [
+    "FMA7163 skin"
+   ],
+   "elements": 1,
+   "positions": {
+    "offset": 0,
+    "length": 133755,
+    "type": "Float32Array"
+   },
+   "normals": {
+    "offset": 535020,
+    "length": 133755,
+    "type": "Int8Array"
+   },
+   "indices": {
+    "offset": 668776,
+    "length": 340584,
+    "type": "Uint32Array"
+   },
+   "vertexCount": 44585,
+   "triangleCount": 113528,
+   "sourceTriangles": 203382
+  },
+  "arteries": {
+   "fma": [
+    "FMA49894 systemic arterial tree"
+   ],
+   "elements": 324,
+   "positions": {
+    "offset": 2031112,
+    "length": 222465,
+    "type": "Float32Array"
+   },
+   "normals": {
+    "offset": 2920972,
+    "length": 222465,
+    "type": "Int8Array"
+   },
+   "indices": {
+    "offset": 3143440,
+    "length": 488292,
+    "type": "Uint32Array"
+   },
+   "vertexCount": 74155,
+   "triangleCount": 162764,
+   "sourceTriangles": 448204
+  },
+  "veins": {
+   "fma": [
+    "FMA45626 systemic venous system"
+   ],
+   "elements": 88,
+   "positions": {
+    "offset": 5096608,
+    "length": 65817,
+    "type": "Float32Array"
+   },
+   "normals": {
+    "offset": 5359876,
+    "length": 65817,
+    "type": "Int8Array"
+   },
+   "indices": {
+    "offset": 5425696,
+    "length": 146763,
+    "type": "Uint32Array"
+   },
+   "vertexCount": 21939,
+   "triangleCount": 48921,
+   "sourceTriangles": 132252
+  },
+  "heart": {
+   "fma": [
+    "FMA7088 heart"
+   ],
+   "elements": 83,
+   "positions": {
+    "offset": 6012748,
+    "length": 40206,
+    "type": "Float32Array"
+   },
+   "normals": {
+    "offset": 6173572,
+    "length": 40206,
+    "type": "Int8Array"
+   },
+   "indices": {
+    "offset": 6213780,
+    "length": 96681,
+    "type": "Uint32Array"
+   },
+   "vertexCount": 13402,
+   "triangleCount": 32227,
+   "sourceTriangles": 102802
+  },
+  "skeleton": {
+   "fma": [
+    "FMA23881 skeletal system"
+   ],
+   "elements": 138,
+   "positions": {
+    "offset": 6600504,
+    "length": 115413,
+    "type": "Float32Array"
+   },
+   "normals": {
+    "offset": 7062156,
+    "length": 115413,
+    "type": "Int8Array"
+   },
+   "indices": {
+    "offset": 7177572,
+    "length": 269043,
+    "type": "Uint32Array"
+   },
+   "vertexCount": 38471,
+   "triangleCount": 89681,
+   "sourceTriangles": 710464
+  }
+ },
+ "anchors": {
+  "radialArteryL": {
+   "name": "left radial artery",
+   "centre": [
+    253.3,
+    1006.9,
+    -4.5
+   ],
+   "axis": [
+    -0.1767,
+    0.9634,
+    -0.2014
+   ]
+  },
+  "radialArteryR": {
+   "name": "right radial artery",
+   "centre": [
+    -252,
+    1007.3,
+    -4.5
+   ],
+   "axis": [
+    0.1769,
+    0.9633,
+    -0.2018
+   ]
+  },
+  "heart": {
+   "name": "heart",
+   "centre": [
+    19.5,
+    1297.4,
+    28.2
+   ],
+   "axis": [
+    -0.8292,
+    0.5125,
+    -0.2231
+   ]
+  },
+  "aortaArch": {
+   "name": "arch of aorta",
+   "centre": [
+    15.6,
+    1372.5,
+    -3.8
+   ],
+   "axis": [
+    -0.2949,
+    0.0071,
+    0.9555
+   ]
+  },
+  "femoralArteryL": {
+   "name": "left femoral artery",
+   "centre": [
+    53.5,
+    668,
+    18.3
+   ],
+   "axis": [
+    0.0282,
+    0.9909,
+    0.1317
+   ]
+  },
+  "commonCarotidL": {
+   "name": "left common carotid artery",
+   "centre": [
+    13.3,
+    1600.1,
+    12.5
+   ],
+   "axis": [
+    -0.0692,
+    0.9903,
+    0.1201
+   ]
+  }
+ },
+ "height": 1641.4,
+ "bin": "body.bin"
+}

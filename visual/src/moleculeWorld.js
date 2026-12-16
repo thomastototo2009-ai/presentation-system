@@ -1,13 +1,17 @@
-// Molecule world, units = ångström. Story positions handled here: 1.34 -> 4
+// Molecule world, units = ångström. Local positions s = L - 2 (scene position L, see story.js):
 //   1.34-2  dive through the crowded red-cell interior to one haemoglobin
 //   2       Haemoglobin (four chains, real 2DN1 surfaces)
 //   2-3     surfaces turn to glass, helices + haem revealed, fly to one haem pocket
 //   3       Haem + O2
 //   3-4     beta1 chain unspools into its 146 amino acids
+//   4-5     one wrong amino acid: Glu6 -> Val (sickle-cell haemoglobin); then pull away (rewind)
+// and, at the end of the journey (L 14.35 -> 15):
+//   the new chain (Met + 146) folds into the real beta-chain fold, the initiator Met is trimmed
+//   off, and the other three chains and four haems join: haemoglobin again.
 import * as THREE from 'three';
 import { PALETTE, moleculeMaterial, setMaterialFade, surfaceGeometry, ribbonGeometry, buildHaem } from './hemoglobin.js';
 import { range, smooth, smoother, lerp, easeInOutCubic, easeOutCubic, easeInOutQuart, mulberry32, window4 } from './ease.js';
-import { poseCamera } from './camera.js';
+import { poseCamera, keyPath } from './camera.js';
 
 const CA_SPACING = 3.8; // Å between consecutive Cα atoms (trans peptide)
 
@@ -244,8 +248,31 @@ export function createMoleculeWorld({ hb, envTex, aspect }) {
   const up = new THREE.Vector3(0, 1, 0);
   const qTmp = new THREE.Quaternion(), sTmp = new THREE.Vector3();
 
+  // ------------------------------------------------------------ sickle highlight + Met (folding)
+  const SICKLE = new THREE.Color('#ffb02e');
+  const sickleMat = new THREE.MeshPhysicalMaterial({ color: SICKLE, roughness: 0.25, clearcoat: 1, emissive: SICKLE, emissiveIntensity: 0.35, transparent: true });
+  const sickleBead = new THREE.Mesh(beadGeo, sickleMat);
+  scene.add(sickleBead);
+  const metBead = new THREE.Mesh(beadGeo, beadMat);
+  scene.add(metBead);
+  const metLine = line[0].clone().add(line[0].clone().sub(line[1]).setLength(CA_SPACING));
+  const metFolded = folded[0].clone().add(folded[0].clone().sub(folded[1]).setLength(CA_SPACING));
+  // where the other chains come from as the tetramer assembles (molecule-local directions)
+  const localCentroid = Object.fromEntries(Object.entries(C).map(([k, v]) => [k, v.clone()]));
+  const foldKeys = keyPath([
+    { L: 14.35, pos: SEQ_POS.clone().add(new THREE.Vector3(-30, 10, 40)), tgt: SEQ_TGT.clone() },
+    { L: 14.72, pos: BETA_VIEW_TGT.clone().add(new THREE.Vector3(-30, 50, 170)), tgt: BETA_VIEW_TGT.clone().lerp(HOME_TGT, 0.5) },
+    { L: 15, stop: true, pos: HOME_POS.clone(), tgt: HOME_TGT.clone() },
+  ]);
+
+  /** public entry: scene position L */
+  function update(t, L, user) {
+    if (L >= 14) { updateFold(t, L, user); return; }
+    updateMain(t, Math.min(5.4, Math.max(1.34, L - 2)), user);
+  }
+
   // ------------------------------------------------------------ per-frame
-  function update(t, s, user) {
+  function updateMain(t, s, user) {
     // ---- camera path
     if (s < 2) {
       const u = range(s, 1.34, 2);
@@ -268,6 +295,12 @@ export function createMoleculeWorld({ hb, envTex, aspect }) {
       const e = easeInOutCubic(range(s, 3.02, 4));
       bezier(tmpPos, HAEM_POS, BETA_VIEW_POS, SEQ_POS, e);
       bezier(tmpTgt, HAEM_TGT, BETA_VIEW_TGT, SEQ_TGT, easeInOutCubic(range(s, 3.0, 3.92)));
+      // sickle: lean in toward position 6; then pull away fast (the rewind to bone marrow)
+      const lean = easeInOutCubic(range(s, 4.05, 4.9)) * (1 - easeInOutCubic(range(s, 5.0, 5.3)));
+      tmpPos.lerp(beadPos[5], lean * 0.24);
+      tmpTgt.lerp(beadPos[5], lean * 0.38);
+      const away = easeInOutCubic(range(s, 5.0, 5.35));
+      tmpPos.addScaledVector(tmpPos.clone().sub(tmpTgt).normalize(), away * 900);
     }
     poseCamera(camera, tmpPos, tmpTgt, user, up);
 
@@ -321,6 +354,7 @@ export function createMoleculeWorld({ hb, envTex, aspect }) {
       ironMat.emissiveIntensity = (0.25 + haemGlow * (isFocus ? 0.55 : 0.3)) * dimOthers;
       oxyMat.emissiveIntensity = (0.2 + haemGlow * (isFocus ? 0.45 : 0.2)) * dimOthers;
     }
+    for (const ch of Object.values(chains)) { ch.ribbon.position.set(0, 0, 0); ch.mesh.position.set(0, 0, 0); }
     // haem group scaling must stay centred on its own atoms
     for (const h of haems) {
       const sc = h.group.scale.x;
@@ -357,6 +391,72 @@ export function createMoleculeWorld({ hb, envTex, aspect }) {
       beads.instanceMatrix.needsUpdate = true;
       links.instanceMatrix.needsUpdate = true;
     }
+    const sick = smooth(range(s, 4.15, 4.55)) * (1 - smooth(range(s, 5.0, 5.25)));
+    sickleBead.visible = sick > 0.002;
+    sickleBead.position.copy(beadPos[5]);
+    sickleBead.scale.setScalar(1.55 * (1 + 0.28 * sick + 0.06 * Math.sin(t * 3) * sick));
+    sickleMat.opacity = sick;
+    metBead.visible = false;
+  }
+
+  function updateFold(t, L, user) {
+    foldKeys(Math.min(15, Math.max(14.35, L)), tmpPos, tmpTgt);
+    poseCamera(camera, tmpPos, tmpTgt, user, up);
+    crowd.visible = false; heroShell.visible = false; sickleBead.visible = false;
+    scene.fog.density = 0; crowdLight.intensity = 0;
+    const fold = range(L, 14.38, 14.8);
+    const assemble = smoother(range(L, 14.62, 14.9));
+    const solid = smooth(range(L, 14.8, 14.98));
+    // beads: line -> real beta-chain fold (C-terminal end first, as it leaves the ribosome last)
+    const beadIn = 1 - smooth(range(L, 14.86, 14.97));
+    beads.visible = links.visible = beadIn > 0.002;
+    for (let i = 0; i < N; i++) {
+      const start = (1 - i / N) * 0.45;
+      const p = smoother(range(fold, start, start + 0.55));
+      beadPos[i].lerpVectors(line[i], folded[i], p);
+      beadPos[i].y += Math.sin(p * Math.PI) * 10;
+      m4.compose(beadPos[i], qTmp.identity(), sTmp.setScalar(1.55 * beadIn));
+      beads.setMatrixAt(i, m4);
+    }
+    for (let i = 0; i < N - 1; i++) {
+      const a = beadPos[i], b = beadPos[i + 1];
+      const d = b.clone().sub(a); const len = d.length();
+      m4.compose(a.clone().add(b).multiplyScalar(0.5), qTmp.setFromUnitVectors(up, d.divideScalar(len || 1)), sTmp.set(0.42 * beadIn, len, 0.42 * beadIn));
+      links.setMatrixAt(i, m4);
+    }
+    beads.instanceMatrix.needsUpdate = true; links.instanceMatrix.needsUpdate = true;
+    // initiator Met: rides at the N-terminus, then is trimmed off and drifts away
+    const trim = smooth(range(L, 14.55, 14.75));
+    metBead.visible = trim < 0.999 && L < 14.8;
+    metBead.position.lerpVectors(metLine, metFolded, smoother(range(fold, 0.45, 1))).add(new THREE.Vector3(-14, 18, 10).multiplyScalar(trim));
+    metBead.scale.setScalar(1.55 * (1 - trim));
+    // ribbons: beta1 forms in place, the other three chains arrive
+    for (const [role, ch] of Object.entries(chains)) {
+      const isFocus = role === 'beta1';
+      const k = isFocus ? smooth(range(L, 14.68, 14.82)) : assemble;
+      const off = isFocus ? 0 : (1 - assemble) * 70;
+      const dir = localCentroid[role].clone().normalize();
+      ch.ribbon.position.copy(dir).multiplyScalar(off);
+      ch.mesh.position.copy(ch.ribbon.position);
+      const rib = k * (1 - solid);
+      ch.ribbon.visible = rib > 0.002;
+      ch.ribbonMat.opacity = rib;
+      ch.ribbonMat.depthWrite = rib > 0.95;
+      ch.mesh.visible = false;
+    }
+    whole.visible = solid > 0.002;
+    setMaterialFade(wholeMat, 0, solid);
+    for (const h of haems) {
+      const role = h.role;
+      const off = role === 'beta1' ? 0 : (1 - assemble) * 70;
+      const vis = smooth(range(L, 14.66, 14.86));
+      h.group.visible = vis > 0.002;
+      h.group.scale.setScalar(Math.max(0.001, vis));
+      const fe = new THREE.Vector3(...h.data.fe);
+      h.group.position.copy(fe).multiplyScalar(1 - vis).add(localCentroid[role].clone().normalize().multiplyScalar(off));
+      const { ringMat, ironMat, oxyMat } = h.group.userData;
+      ringMat.color.copy(PALETTE.haem); ringMat.emissiveIntensity = 0.2; ironMat.emissiveIntensity = 0.25; oxyMat.emissiveIntensity = 0.2;
+    }
   }
 
   function setShellFade(f) {
@@ -368,14 +468,16 @@ export function createMoleculeWorld({ hb, envTex, aspect }) {
   /** World-space label anchors (positions follow the molecule's scripted pose). */
   function anchor(name) {
     if (name.startsWith('bead')) return beadPos[Number(name.slice(4))];
+    if (name === 'met') return metBead.position;
     return anchors[name];
   }
 
   return {
     scene, camera, update, anchor, sequence: seq, unmodelled: beta.unmodelledResidues,
     debug: { haems, chains, focusHaem },
-    background(s) {
+    background(L) {
       // Navy-black stage once the molecule is isolated; crimson haze during the dive.
+      const s = L >= 14 ? 9 : L - 2;
       const haze = 1 - smooth(range(s, 1.62, 1.96));
       return {
         inner: new THREE.Color().setRGB(lerp(0.028, 0.23, haze), lerp(0.04, 0.025, haze), lerp(0.075, 0.045, haze)),
