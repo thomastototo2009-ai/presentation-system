@@ -48,3 +48,32 @@ export function poseCamera(camera, pos, target, user, worldUp = new THREE.Vector
   camera.up.copy(worldUp);
   camera.lookAt(t);
 }
+
+/**
+ * Camera path through keyframes {L, pos, tgt, stop?}: cubic Hermite in L. Stop keys have zero
+ * velocity (the move eases in and out of them); other keys are fly-through waypoints with
+ * Catmull-Rom tangents, so speed stays continuous through them.
+ */
+export function keyPath(keys) {
+  const tan = (i, k) => {
+    if (keys[i].stop || i === 0 || i === keys.length - 1) return new THREE.Vector3();
+    const a = keys[i - 1], b = keys[i + 1];
+    return b[k].clone().sub(a[k]).divideScalar(b.L - a.L);
+  };
+  const T = keys.map((_, i) => ({ pos: tan(i, 'pos'), tgt: tan(i, 'tgt') }));
+  return function sample(L, outPos, outTgt) {
+    let i = 0;
+    while (i < keys.length - 2 && L > keys[i + 1].L) i++;
+    const a = keys[i], b = keys[i + 1];
+    const d = b.L - a.L;
+    const t = Math.min(1, Math.max(0, (L - a.L) / d));
+    const t2 = t * t, t3 = t2 * t;
+    const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+    for (const [k, out] of [['pos', outPos], ['tgt', outTgt]]) {
+      out.copy(a[k]).multiplyScalar(h00)
+        .addScaledVector(T[i][k], h10 * d)
+        .addScaledVector(b[k], h01)
+        .addScaledVector(T[i + 1][k], h11 * d);
+    }
+  };
+}

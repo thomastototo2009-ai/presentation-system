@@ -1,0 +1,176 @@
+{
+ "source": {
+  "structure": "PDB 1BNA (CGCGAATTCGCG, B-DNA dodecamer, X-ray 1.9 A; Drew et al. 1981 PNAS 78:2179) — CC0 1.0",
+  "sequence": "NCBI RefSeq NM_000518.5 Homo sapiens haemoglobin subunit beta (HBB) mRNA, CDS 51..494"
+ },
+ "helix": {
+  "riseA": 3.335,
+  "twistDeg": 35.23,
+  "bpPerTurn": 10.22,
+  "handedness": "right",
+  "phosphateRadiusA": 9.03
+ },
+ "template": {
+  "a:bb:P": {
+   "r": 9.488,
+   "dth": -0.0964,
+   "dz": -1.707,
+   "n": 10
+  },
+  "a:bb:O5'": {
+   "r": 8.573,
+   "dth": 0.0278,
+   "dz": -1.261,
+   "n": 10
+  },
+  "a:bb:C5'": {
+   "r": 8.447,
+   "dth": 0.1601,
+   "dz": -2.084,
+   "n": 10
+  },
+  "a:bb:C4'": {
+   "r": 7.565,
+   "dth": 0.2805,
+   "dz": -1.467,
+   "n": 10
+  },
+  "a:bb:C3'": {
+   "r": 7.948,
+   "dth": 0.3215,
+   "dz": -0.09,
+   "n": 10
+  },
+  "a:bb:O3'": {
+   "r": 8.383,
+   "dth": 0.479,
+   "dz": 0.057,
+   "n": 10
+  },
+  "a:bb:C1'": {
+   "r": 5.678,
+   "dth": 0.2742,
+   "dz": -0.312,
+   "n": 10
+  },
+  "a:pur:ring": {
+   "r": 3.308,
+   "dth": -0.08,
+   "dz": 0.071,
+   "n": 5
+  },
+  "a:pur:edge": {
+   "r": 1.414,
+   "dth": -0.1136,
+   "dz": -0.011,
+   "n": 5
+  },
+  "b:bb:P": {
+   "r": 9.013,
+   "dth": -3.0384,
+   "dz": 1.958,
+   "n": 10
+  },
+  "b:bb:O5'": {
+   "r": 8.018,
+   "dth": 3.1221,
+   "dz": 1.382,
+   "n": 10
+  },
+  "b:bb:C5'": {
+   "r": 7.926,
+   "dth": 2.969,
+   "dz": 2.068,
+   "n": 10
+  },
+  "b:bb:C4'": {
+   "r": 7.083,
+   "dth": 2.8409,
+   "dz": 1.388,
+   "n": 10
+  },
+  "b:bb:C3'": {
+   "r": 7.417,
+   "dth": 2.8272,
+   "dz": -0.006,
+   "n": 10
+  },
+  "b:bb:O3'": {
+   "r": 7.919,
+   "dth": 2.6681,
+   "dz": -0.316,
+   "n": 10
+  },
+  "b:bb:C1'": {
+   "r": 5.171,
+   "dth": 2.8434,
+   "dz": 0.312,
+   "n": 10
+  },
+  "b:pyr:ring": {
+   "r": 3.12,
+   "dth": -2.8339,
+   "dz": 0.049,
+   "n": 5
+  },
+  "b:pyr:edge": {
+   "r": 1.989,
+   "dth": -2.7001,
+   "dz": 0.038,
+   "n": 5
+  },
+  "a:pyr:ring": {
+   "r": 3.586,
+   "dth": -0.2125,
+   "dz": 0.102,
+   "n": 5
+  },
+  "a:pyr:edge": {
+   "r": 2.265,
+   "dth": -0.2563,
+   "dz": 0.15,
+   "n": 5
+  },
+  "b:pur:ring": {
+   "r": 2.832,
+   "dth": -3.0143,
+   "dz": 0.217,
+   "n": 5
+  },
+  "b:pur:edge": {
+   "r": 0.968,
+   "dth": -2.9615,
+   "dz": 0.24,
+   "n": 5
+  }
+ },
+ "validation": {
+  "dodecamer": "CGCGAATTCGCG",
+  "pairsUsed": 10,
+  "riseSdA": 0.414,
+  "twistSdDeg": 4.43,
+  "phosphateRadiusSdA": 1.31,
+  "minorGrooveWidthMeanA": 6.6,
+  "minorGrooveWidthMinA": 3.1,
+  "rmsdP_C1prime_A": 1.27,
+  "atomsCompared": 40
+ },
+ "gene": {
+  "name": "HBB (beta-globin), chromosome 11",
+  "cds": "ATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGCTGCTGGTGGTCTACCCTTGGACCCAGAGGTTCTTTGAGTCCTTTGGGGATCTGTCCACTCCTGATGCTGTTATGGGCAACCCTAAGGTGAAGGCTCATGGCAAGAAAGTGCTCGGTGCCTTTAGTGATGGCCTGGCTCACCTGGACAACCTCAAGGGCACCTTTGCCACACTGAGTGAGCTGCACTGTGACAAGCTGCACGTGGATCCTGAGAACTTCAGGCTCCTGGGCAACGTGCTGGTCTGTGTGCTGGCCCATCACTTTGGCAAAGAATTCACCCCACCAGTGCAGGCTGCCTATCAGAAAGTGGTGGCTGGTGTGGCTAATGCCCTGGCCCACAAGTATCACTAA",
+  "protein": "MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH*",
+  "translationMatchesRefSeq": true,
+  "matchesPDB2DN1BetaChain": true,
+  "note": "Initiator Met is removed after translation: the mature beta chain is 146 amino acids starting Val-His-Leu.",
+  "mrna": "ACATTTGCTTCTGACACAACTGTGTTCACTAGCAACCTCAAACAGACACCATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGCTGCTGGTGGTCTACCCTTGGACCCAGAGGTTCTTTGAGTCCTTTGGGGATCTGTCCACTCCTGATGCTGTTATGGGCAACCCTAAGGTGAAGGCTCATGGCAAGAAAGTGCTCGGTGCCTTTAGTGATGGCCTGGCTCACCTGGACAACCTCAAGGGCACCTTTGCCACACTGAGTGAGCTGCACTGTGACAAGCTGCACGTGGATCCTGAGAACTTCAGGCTCCTGGGCAACGTGCTGGTCTGTGTGCTGGCCCATCACTTTGGCAAAGAATTCACCCCACCAGTGCAGGCTGCCTATCAGAAAGTGGTGGCTGGTGTGGCTAATGCCCTGGCCCACAAGTATCACTAAGCTCGCTTTCTTGCTGTCCAATTTCTATTAAAGGTTCCTTTGTTCCCTAAGTCCAACTACTAAACTGGGGGATATTATGAAGGGCCTTGAGCATCTGGATTCTGCCTAATAAAAAACATTTATTTTCATTGCAA",
+  "mrnaCdsStart": 50,
+  "exonsSplicedEqualRefSeqMrna": true,
+  "window": {
+   "source": "NCBI RefSeqGene NG_059281.1, positions 4571..5250",
+   "seq": "TGCATATTCTGGAGACGCAGGAAGAGATCCATCTACATATCCCAAAGCTGAATTATGGTAGACAAAACTCTTCCACTTTTAGTGCATCAACTTCTTATTTGTGTAATAAGAAAATTGGGAAAACGATCTTCAATATGCTTACCAAGCTGTGATTCCAAATATTACGTAAATACACTTGCAAAGGAGGATGTTTTTAGTAGCAATTTGTACTGATGGTATGGGGCCAAGAGATATATCTTAGAGGGAGGGCTGAGGGTTTGAAGTCCAACTCCTAAGCCAGTGCCAGAAGAGCCAAGGACAGGTACGGCTGTCATCACTTAGACCTCACCCTGTGGAGCCACACCCTAGGGTTGGCCAATCTACTCCCAGGAGCAGGGAGGGCAGGAGCCAGGGCTGGGCATAAAAGTCAGGGCAGAGCCATCTATTGCTTACATTTGCTTCTGACACAACTGTGTTCACTAGCAACCTCAAACAGACACCATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCAGGTTGGTATCAAGGTTACAAGACAGGTTTAAGGAGACCAATAGAAACTGGGCATGTGGAGACAGAGAAGACTCTTGGGTTTCTGATAGGCACTGACTCTCTCTGCCTAT",
+   "tss": 430,
+   "atg": 480,
+   "exon1End": 571
+  }
+ }
+}

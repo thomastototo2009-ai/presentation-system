@@ -1,4 +1,4 @@
-// Render pipeline: both scale-worlds -> cross-fade (+ stage gradient) -> bloom -> tone map
+// Render pipeline: two scale-worlds -> cross-fade (+ stage gradients) -> bloom -> tone map
 // -> vignette + fine grain. Only the worlds that are visible get rendered.
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -13,22 +13,30 @@ class WorldMixPass extends Pass {
     const mk = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     this.rtA = mk();
     this.rtB = mk();
-    this.worldA = null; this.worldB = null; this.mix = 0;
+    // Two scale-worlds at a time. A world either paints its own opaque background
+    // (scene.background) or is composited over its stage gradient (world.background(L)).
+    this.worldA = null; this.worldB = null; this.mix = 0; this.L = 0;
     this.material = new THREE.ShaderMaterial({
       uniforms: {
-        tA: { value: null }, tB: { value: null }, uMix: { value: 0 },
-        uBgInner: { value: new THREE.Color() }, uBgOuter: { value: new THREE.Color() }, uAspect: { value: 1 },
+        tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uAspect: { value: 1 },
+        uBgAi: { value: new THREE.Color() }, uBgAo: { value: new THREE.Color() },
+        uBgBi: { value: new THREE.Color() }, uBgBo: { value: new THREE.Color() },
+        uDim: { value: 0 },
       },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: /* glsl */ `
-        uniform sampler2D tA, tB; uniform float uMix, uAspect; uniform vec3 uBgInner, uBgOuter; varying vec2 vUv;
+        uniform sampler2D tA, tB; uniform float uMix, uAspect, uDim;
+        uniform vec3 uBgAi, uBgAo, uBgBi, uBgBo; varying vec2 vUv;
         void main() {
+          vec2 p = (vUv - vec2(0.5, 0.46)) * vec2(uAspect, 1.0);
+          float g = smoothstep(0.0, 0.95, length(p));
           vec4 a = texture2D(tA, vUv);
           vec4 b = texture2D(tB, vUv);
-          vec2 p = (vUv - vec2(0.5, 0.46)) * vec2(uAspect, 1.0);
-          vec3 bg = mix(uBgInner, uBgOuter, smoothstep(0.0, 0.95, length(p)));
-          vec3 molecule = b.rgb + (1.0 - b.a) * bg; // world B is rendered premultiplied over clear
-          gl_FragColor = vec4(mix(a.rgb, molecule, uMix), 1.0);
+          vec3 ca = a.rgb + (1.0 - a.a) * mix(uBgAi, uBgAo, g); // premultiplied over the gradient
+          vec3 cb = b.rgb + (1.0 - b.a) * mix(uBgBi, uBgBo, g);
+          vec3 c = mix(ca, cb, uMix);
+          c *= 1.0 - uDim * (0.35 + 0.35 * g); // question cards: hold the picture, quieter
+          gl_FragColor = vec4(c, 1.0);
         }`,
       depthTest: false, depthWrite: false,
     });
@@ -37,21 +45,24 @@ class WorldMixPass extends Pass {
     this.needsSwap = false; // writes straight into the composer's read buffer
   }
   setSize(w, h) { this.rtA.setSize(w, h); this.rtB.setSize(w, h); this.material.uniforms.uAspect.value = w / h; }
+  renderWorld(renderer, world, rt, inner, outer) {
+    renderer.setRenderTarget(rt);
+    if (world.scene.background) {
+      renderer.setClearColor(world.scene.background, 1);
+      inner.setRGB(0, 0, 0); outer.setRGB(0, 0, 0);
+    } else {
+      renderer.setClearColor(0x000000, 0);
+      const bg = world.background(this.L);
+      inner.copy(bg.inner); outer.copy(bg.outer);
+    }
+    renderer.clear();
+    renderer.render(world.scene, world.camera);
+  }
   render(renderer, writeBuffer, readBuffer) {
     const u = this.material.uniforms;
     const prevClear = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha();
-    if (this.mix < 0.999) {
-      renderer.setRenderTarget(this.rtA);
-      renderer.setClearColor(this.worldA.scene.background ?? 0x000000, 1);
-      renderer.clear();
-      renderer.render(this.worldA.scene, this.worldA.camera);
-    }
-    if (this.mix > 0.001) {
-      renderer.setRenderTarget(this.rtB);
-      renderer.setClearColor(0x000000, 0);
-      renderer.clear();
-      renderer.render(this.worldB.scene, this.worldB.camera);
-    }
+    if (this.mix < 0.999) this.renderWorld(renderer, this.worldA, this.rtA, u.uBgAi.value, u.uBgAo.value);
+    if (this.mix > 0.001) this.renderWorld(renderer, this.worldB, this.rtB, u.uBgBi.value, u.uBgBo.value);
     renderer.setClearColor(prevClear, prevAlpha);
     u.tA.value = this.rtA.texture;
     u.tB.value = this.rtB.texture;

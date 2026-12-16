@@ -1,6 +1,8 @@
 # Phase 2 visual direction: red blood cell → haemoglobin
 
-**For Thomas to approve the look before the full journey is built.**
+**Thomas approved this direction.** The full journey (21 stops: human body → … → DNA → RNA → protein) is built on branch `phase2/full-journey`. It is reviewed in [docs/journey/JOURNEY.md](../journey/JOURNEY.md).
+
+This page is kept as the record of the approved slice. Stop numbers below are the slice's own (1–5); in the full journey they are stops 3, 4, 6, 7 and 8.
 
 The slice runs live in Chrome and fully offline:
 
@@ -72,7 +74,7 @@ These are rendered and checked on this Mac (MacBook Air M4, Chrome, Metal GPU).
 5. **Backbone drawn as tubes.** Stop 4 shows the protein chain as smooth tubes, not textbook ribbon helices. Tubes read better at distance. Do you want ribbons?
 6. **Stop 4, "Oxygen binding", is one stop I added.** It is the clearest picture of *why* haemoglobin matters. It is also the busiest frame in the slice. Keep it, simplify it, or drop it?
 7. **Stop 5 residue labels (Val, His, Leu, Thr, Pro, Glu).** These are the first six amino acids of the β chain. Glu6 is the sickle-cell position, which may get ahead of Part 2 content. Keep them, or show only the line of beads?
-8. **Label wording.** All titles and subtitles are in [visual/src/director.js](../../visual/src/director.js) (`labelSpecs`). Please check them for your teaching language.
+8. **Label wording.** All titles and subtitles are now in [visual/src/captions.js](../../visual/src/captions.js). Please check them for your teaching language.
 9. **Gentle camera drift at stops 2 and 3.** Small, bounded breathing motion, so the screen never looks frozen. It stops when the presenter freezes the view. Do you like it?
 10. **Venue screen.**
     - Resolution is still unknown. On a 4K screen this Mac renders at about 1080p-class and upscales. The 4K stills show what a stronger machine would render.
@@ -80,7 +82,11 @@ These are rendered and checked on this Mac (MacBook Air M4, Chrome, Metal GPU).
 11. **Frozen.** I mapped `frozen` to pause the flow and the drift while still allowing rotate and zoom. Is that what frozen should mean on stage?
 12. **Transition timing.** The fly-ins take 4.4 s, 6.2 s, 3.8 s and 5.8 s. Change any that feel too slow or too fast for your talking pace.
 
-## Not built yet (next, after approval)
+## Built after approval
 
-- Human → vessels at the start of the journey, and the DNA stop at the end.
-- DNA will also use deposited structural data. Its licence will be verified and recorded the same way before anything is downloaded. Nothing for DNA has been downloaded yet.
+- **Human → vessels**, at the start of the journey. It uses BodyParts3D 4.0 (CC BY 4.0, attribution recorded).
+- **DNA → transcription → translation**, at the end:
+  - procedural B-DNA validated against PDB 1BNA (CC0);
+  - real HBB sequences from NCBI RefSeq;
+  - five question stops.
+- See [docs/journey/JOURNEY.md](../journey/JOURNEY.md).

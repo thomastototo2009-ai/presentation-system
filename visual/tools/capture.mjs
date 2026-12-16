@@ -47,12 +47,20 @@ if (mode === 'stills') {
   console.log('GPU:', await gl());
   // story positions worth judging: the five stops and key in-between moments
   const shots = [
-    [0, 'stop0-blood-flow'], [0.55, 'flyto-0.55'], [1, 'stop1-red-blood-cell'], [1.3, 'dive-1.30'], [1.47, 'membrane-1.47'],
-    [1.6, 'crowd-1.60'], [1.85, 'arrive-1.85'], [2, 'stop2-haemoglobin'], [2.5, 'reveal-2.50'], [3, 'stop3-haem-o2'],
-    [3.45, 'unspool-3.45'], [3.7, 'unspool-3.70'], [4, 'stop4-sequence'],
+    [0, 's00-human'], [0.5, 'f00-to-arm'], [1, 's01-vessels'], [1.3, 'f01-dive'], [1.75, 'f01-lumen'],
+    [2, 's02-blood-flow'], [2.55, 'f02-to-cell'], [3, 's03-red-blood-cell'], [4, 's04-question-carrier'],
+    [4.3, 'f04-dive'], [4.47, 'f04-membrane'], [4.6, 'f04-crowd'], [4.85, 'f04-arrive'], [5, 's05-haemoglobin'],
+    [5.5, 'f05-reveal'], [6, 's06-oxygen-binding'], [6.45, 'f06-unspool'], [7, 's07-sequence'], [8, 's08-question-one-change'],
+    [9, 's09-sickle'], [9.25, 'f09-rewind'], [9.5, 'f09-rewind2'], [9.7, 'f09-marrow'], [10, 's10-erythroblast'],
+    [10.35, 'f10-into-nucleus'], [10.55, 'f10-chromatin'], [10.75, 'f10-nucleosomes'], [11, 's11-dna'],
+    [12, 's12-question-pairing'], [13, 's13-base-pairs'], [13.4, 'f13-polymerase'], [13.7, 'f13-copying'], [14, 's14-transcription'],
+    [15, 's15-question-protein'], [15.3, 'f15-release'], [15.6, 'f15-to-pore'], [16, 's16-mrna-export'], [16.5, 'f16-assembly'],
+    [17, 's17-ribosome'], [18, 's18-question-codon'], [18.5, 'f18-elongation'], [19, 's19-translation'],
+    [19.3, 'f19-fold'], [19.55, 'f19-fold2'], [19.8, 'f19-assemble'], [20, 's20-dna-rna-protein'],
   ];
   const only = opt('only', null)?.split(',').map(Number);
-  for (const [s, name] of shots.filter(([v]) => !only || only.includes(v))) {
+  const match = opt('match', null);
+  for (const [s, name] of shots.filter(([v, n]) => (!only || only.includes(v)) && (!match || n.includes(match)))) {
     await page.evaluate((v) => { window.__capture.setS(v); for (let i = 0; i < 8; i++) window.__capture.step(1 / 30); }, s);
     const file = path.join(OUT, `${name}-${W * SCALE}x${H * SCALE}.jpg`);
     await page.screenshot({ path: file, type: 'jpeg', quality: 92 });
@@ -76,8 +84,9 @@ if (mode === 'video') {
     while (await page.evaluate((dt) => { window.__capture.step(dt); return window.__capture.transitioning(); }, 1 / FPS)) await shoot();
     await shoot();
   };
+  const nStops = await page.evaluate(() => window.presentation.stops.length);
   await hold(3);
-  for (let i = 0; i < 4; i++) { await transition(); await hold(3); }
+  for (let i = 1; i < nStops; i++) { await transition(); await hold(i === nStops - 1 ? 4 : 2.5); }
   const mp4 = path.join(OUT, `journey-${W}x${H}.mp4`);
   const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frames, '%05d.jpg'),
     '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '18', '-preset', 'slow', mp4], { stdio: 'inherit' });
@@ -101,12 +110,14 @@ if (mode === 'perf') {
   const size = await page.evaluate(() => `${document.getElementById('stage').width}x${document.getElementById('stage').height}`);
   console.log('drawing buffer', size);
   await new Promise((r) => setTimeout(r, 2500)); // let start-up work settle
-  await sample('stop 0 blood flow', 3);
-  for (let i = 1; i < 5; i++) {
+  const stops = await page.evaluate(() => window.presentation.stops.map((s) => s.id ?? s.name ?? String(s)));
+  const nStops = stops.length;
+  await sample(`stop 0 ${stops[0]}`, 3);
+  for (let i = 1; i < nStops; i++) {
     await page.evaluate(() => window.presentation.next());
     await sample(`transition -> stop ${i}`, 4);
     await page.waitForFunction('!window.presentation.state().transitioning', { timeout: 20000 });
-    await sample(`stop ${i}`, 3);
+    await sample(`stop ${i} ${stops[i]}`, 3);
   }
   const ri = await page.evaluate(() => window.presentation.renderInfo());
   console.log(`final drawing buffer ${ri.width}x${ri.height} (adaptive scale ${ri.scale.toFixed(2)})`);

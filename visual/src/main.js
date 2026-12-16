@@ -8,9 +8,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadHemoglobin } from './hemoglobin.js';
 import { createBloodWorld } from './bloodWorld.js';
 import { createMoleculeWorld } from './moleculeWorld.js';
+import { loadBody, createBodyWorld } from './bodyWorld.js';
+import { createCellWorld } from './cellWorld.js';
+import { loadNano, createNanoWorld } from './nanoWorld.js';
 import { createPost } from './post.js';
 import { createLabels } from './labels.js';
-import { createDirector, labelSpecs, STOPS } from './director.js';
+import { createDirector, STOPS } from './director.js';
+import { sceneL, stillness } from './story.js';
+import { captionSpecs } from './captions.js';
 import { range, smooth, window4 } from './ease.js';
 
 const params = new URLSearchParams(location.search);
@@ -35,9 +40,31 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
 const aspect = innerWidth / innerHeight;
-const hb = await loadHemoglobin();
-const blood = createBloodWorld({ envTex, aspect });
+const [hb, bodyData, nanoData] = await Promise.all([loadHemoglobin(), loadBody(), loadNano()]);
+const body = createBodyWorld({ body: bodyData, envTex, aspect });
+const bloodRaw = createBloodWorld({ envTex, aspect });
+const blood = { ...bloodRaw, update: (t, L, u) => bloodRaw.update(t, Math.min(1.5, L - 2), u), anchor: () => bloodRaw.anchor() };
 const mol = createMoleculeWorld({ hb, envTex, aspect });
+const cell = createCellWorld({ envTex, aspect });
+const nano = createNanoWorld({ nano: nanoData, envTex, aspect });
+const worlds = { body, blood, mol, cell, nano };
+// Which world draws which stretch of the journey (scene position L); neighbours overlap where
+// they cross-fade.
+const SPANS = [
+  { w: body, a: -1, b: 1.5 },
+  { w: blood, a: 1.36, b: 3.5 },
+  { w: mol, a: 3.36, b: 7.3 },
+  { w: cell, a: 7.12, b: 8.7 },
+  { w: nano, a: 8.55, b: 14.5 },
+  { w: mol, a: 14.36, b: 99 },
+];
+function worldsAt(L) {
+  let k = SPANS.findIndex((sp) => L >= sp.a && L <= sp.b);
+  if (k < 0) k = L < SPANS[0].a ? 0 : SPANS.length - 1;
+  const next = SPANS[k + 1];
+  if (next && L >= next.a) return { A: SPANS[k].w, B: next.w, mix: smooth(range(L, next.a, SPANS[k].b)) };
+  return { A: SPANS[k].w, B: SPANS[k].w, mix: 0 };
+}
 const post = createPost(renderer);
 const labels = createLabels(document.getElementById('labels'), document.getElementById('leaders'));
 const director = createDirector({
@@ -50,7 +77,7 @@ function resize() {
   const pr = Math.min(devicePixelRatio || 1, 2, maxPr) * QUALITY * renderScale;
   renderer.setPixelRatio(pr);
   renderer.setSize(w, h, false);
-  for (const cam of [blood.camera, mol.camera]) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  for (const wd of Object.values(worlds)) { wd.camera.aspect = w / h; wd.camera.updateProjectionMatrix(); }
   post.setSize(w, h, pr);
 }
 addEventListener('resize', resize);
@@ -73,26 +100,29 @@ function governor(dt) {
 let time = 0;
 function frame(dt) {
   director.tick(dt);
-  if (!director.frozen) time += dt;
-  const s = director.s;
+  const S = director.s;
+  const L = sceneL(S);
+  // ambient motion holds still while a question is on screen (and when the presenter freezes)
+  if (!director.frozen) time += dt * (1 - stillness(S));
   const user = director.viewFor(time);
 
-  const mix = smooth(range(s, 1.36, 1.5));
-  if (mix < 0.999) blood.update(time, Math.min(s, 1.5), user);
-  if (mix > 0.001) mol.update(time, Math.max(s, 1.34), user);
-  post.mixPass.worldA = blood;
-  post.mixPass.worldB = mol;
-  post.mixPass.mix = mix;
-  const bg = mol.background(s);
-  post.mixPass.material.uniforms.uBgInner.value.copy(bg.inner);
-  post.mixPass.material.uniforms.uBgOuter.value.copy(bg.outer);
+  const { A, B, mix } = worldsAt(L);
+  if (mix < 0.999) A.update(time, L, user);
+  if (mix > 0.001 && B !== A) B.update(time, L, user);
+  post.mixPass.worldA = A;
+  post.mixPass.worldB = B;
+  post.mixPass.mix = A === B ? 0 : mix;
+  post.mixPass.L = L;
+  const q = STOPS.reduce((m, st, i) => (st.question ? Math.max(m, smooth(range(S, i - 0.5, i)) * (1 - smooth(range(S, i, i + 0.18)))) : m), 0);
+  post.mixPass.material.uniforms.uDim.value = q * 0.55;
 
-  // bloom: gentle on the cells, stronger when the haem glows
-  post.bloom.strength = 0.32 + window4(s, 2.3, 2.8, 3.0, 3.3) * 0.1;
+  // bloom: gentle on the cells, stronger when the haem glows and the heart beats
+  post.bloom.strength = 0.32 + window4(L, 4.3, 4.8, 5.0, 5.3) * 0.1 + window4(L, -1, 0, 0.6, 1.2) * 0.12
+    - window4(L, 8.3, 8.7, 14.2, 14.4) * 0.14; // the nucleus and DNA glossy close-ups glare under full bloom
   post.final.uniforms.uTime.value = time;
-  post.final.uniforms.uFlash.value = window4(s, 1.4, 1.46, 1.46, 1.56) * 0.12;
+  post.final.uniforms.uFlash.value = window4(L, 3.4, 3.46, 3.46, 3.56) * 0.12 + window4(L, 1.38, 1.44, 1.44, 1.52) * 0.1;
   post.render(dt);
-  labels.update(labelSpecs(s, blood, mol));
+  labels.update(captionSpecs(S, L, worlds));
   if (hud) hudTick(dt);
 }
 
@@ -104,7 +134,7 @@ function hudTick(dt) {
   hudAcc += dt; hudFrames++;
   if (hudAcc > 0.5) { fps = hudFrames / hudAcc; hudAcc = 0; hudFrames = 0; }
   const i = renderer.info.render;
-  hudEl.textContent = `${fps.toFixed(0)} fps  s=${director.s.toFixed(3)}  ${STOPS[director.stop].name}\n` +
+  hudEl.textContent = `${fps.toFixed(0)} fps  S=${director.s.toFixed(3)} L=${sceneL(director.s).toFixed(3)}  ${STOPS[director.stop].name}\n` +
     `${renderer.domElement.width}x${renderer.domElement.height} (x${renderScale.toFixed(2)})  ${(i.triangles / 1e6).toFixed(2)}M tris  ${i.calls} calls`;
 }
 
@@ -139,7 +169,7 @@ window.presentation = {
     director.setFrozen(!!st.frozen);
   },
   renderInfo: () => ({ width: renderer.domElement.width, height: renderer.domElement.height, scale: renderScale }),
-  state: () => ({ stop: director.stop, name: STOPS[director.stop].name, s: director.s, transitioning: director.transitioning, frozen: director.frozen }),
+  state: () => ({ stop: director.stop, id: STOPS[director.stop].id, name: STOPS[director.stop].name, question: !!STOPS[director.stop].question, s: director.s, transitioning: director.transitioning, frozen: director.frozen }),
 };
 
 // ---------------------------------------------------------------- keyboard / mouse backup
@@ -150,7 +180,8 @@ if (params.get('input') !== 'none') {
     else if (e.key === 'r' || e.key === 'R') director.reset();
     else if (e.key === 'h' || e.key === 'H') { hud = !hud; hudEl.hidden = !hud; }
     else if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-    else if (/^[1-5]$/.test(e.key)) director.goTo(Number(e.key) - 1);
+    else if (e.key === 'Home') director.goTo(0);
+    else if (e.key === 'End') director.goTo(STOPS.length - 1);
   });
   let drag = null;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -169,7 +200,7 @@ if (params.get('input') !== 'none') {
 // ---------------------------------------------------------------- start
 // Warm-up: render every phase once so all shaders compile and all geometry uploads before the
 // audience sees anything (first-use compiles were causing 80-140 ms hitches at 4K).
-for (const ws of [0, 1, 1.45, 1.7, 1.9, 2, 2.5, 3, 3.5, 4]) { director.s = ws; frame(0); }
+for (let ws = 0; ws <= STOPS.length - 1; ws += 0.25) { director.s = ws; frame(0); }
 // Load-time benchmark: time the heaviest phases with a GPU sync and pick the render scale now,
 // so any resolution drop happens before the audience sees the show rather than mid-flight.
 // Threshold is calibrated on the M4: sync-timed cost under-reads the live loop (compositing a 4K
@@ -180,7 +211,7 @@ if (ADAPTIVE) {
   // knock the resolution down for the whole show
   const cost = () => {
     let worst = 0;
-    for (const ws of [0, 1.9, 2.5, 3]) {
+    for (const ws of [0, 4.5, 5, 6, 16, 17, 20]) {
       director.s = ws; frame(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let best = Infinity;
       for (let pass = 0; pass < 2; pass++) {
@@ -204,7 +235,7 @@ const startStop = Number(params.get('stop') ?? 0);
 director.s = startStop;
 if (CAPTURE) {
   window.__capture = {
-    mol, blood,
+    mol, blood, worlds,
     step: (dt) => frame(dt),
     setS: (v) => { director.s = v; },
     next: () => director.next(),

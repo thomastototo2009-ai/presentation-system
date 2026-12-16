@@ -2,17 +2,10 @@
 // are stops, fractions are inside a fly-to. Forward transitions play at full length; going
 // back replays the same path in reverse, faster.
 import { UserView } from './camera.js';
-import { range, smooth, easeInOutCubic, window4 } from './ease.js';
+import { easeInOutCubic, window4 } from './ease.js';
+import { STOPS, sceneL } from './story.js';
 
-export const STOPS = [
-  { id: 'blood-flow', name: 'Blood flow' },
-  { id: 'red-blood-cell', name: 'Red blood cell' },
-  { id: 'haemoglobin', name: 'Haemoglobin' },
-  { id: 'haem-o2', name: 'Oxygen binding' },
-  { id: 'sequence', name: 'Amino-acid sequence' },
-];
-// seconds for the fly-to that ARRIVES at stop i (index 0 unused)
-const DURATION = [0, 4.4, 6.2, 3.8, 5.8];
+export { STOPS };
 const BACK_SPEED = 1.8;
 const RESET_TIME = 1.1;
 
@@ -30,8 +23,12 @@ export function createDirector({ onStop } = {}) {
     if (target === current && !transitioning) return false;
     from = s; to = target; t = 0;
     const forward = to > from;
-    const span = Math.abs(to - from);
-    dur = (forward ? DURATION[Math.ceil(to)] : DURATION[Math.ceil(from)] / BACK_SPEED) * Math.max(1, span);
+    // sum the fly-to lengths of every stop crossed (jumps play the whole path, faster)
+    const lo = Math.min(from, to), hi = Math.max(from, to);
+    let total = 0;
+    for (let i = Math.floor(lo) + 1; i <= Math.ceil(hi); i++) total += STOPS[i].dur * Math.min(1, Math.min(hi, i) - Math.max(lo, i - 1));
+    const jump = Math.abs(to - from) > 1.01 ? 0.55 : 1;
+    dur = Math.max(0.3, total * jump / (forward ? 1 : BACK_SPEED));
     userStart = user.clone();
     resetFrom = null;
     transitioning = true;
@@ -63,7 +60,9 @@ export function createDirector({ onStop } = {}) {
   /** Small bounded "breathing" camera drift at the hero stops: alive, never runs away. */
   function viewFor(time) {
     const u = user.clone();
-    const amp = window4(s, 0.85, 1.0, 1.0, 1.15) * 0.09 + window4(s, 1.9, 2.0, 2.0, 2.1) * 0.12;
+    const L = sceneL(s);
+    const amp = window4(L, 2.85, 3.0, 3.0, 3.15) * 0.09 + window4(L, 3.9, 4.0, 4.0, 4.1) * 0.12 +
+      window4(L, 7.85, 8.0, 8.0, 8.15) * 0.08 + window4(L, 8.9, 9.0, 9.0, 9.1) * 0.07 + window4(L, 14.9, 15.0, 15.0, 15.1) * 0.1;
     u.az += Math.sin(time * 0.21) * amp;
     u.pol += Math.sin(time * 0.17 + 1.3) * amp * 0.35;
     return u;
@@ -95,27 +94,3 @@ export function createDirector({ onStop } = {}) {
   };
 }
 const clampPan = (v) => Math.max(-0.8, Math.min(0.8, v));
-
-/** Labels on screen for story position s. Fade in on arrival, out as soon as we leave. */
-export function labelSpecs(s, blood, mol) {
-  const at = (k, lead = 0.07, tail = 0.06) => smooth(range(s, k - lead, k)) * (1 - smooth(range(s, k, k + tail)));
-  const mc = mol.camera;
-  const specs = [
-    { id: 't0', kind: 'title', text: 'Blood flow', sub: 'Inside a small artery', opacity: at(0) },
-    { id: 't1', kind: 'title', text: 'Red blood cell', sub: '≈ 8 µm across', opacity: at(1) },
-    { id: 't2', kind: 'title', text: 'Haemoglobin', sub: '≈ 280 million in every red blood cell', opacity: at(2, 0.05) },
-    { id: 'a2', kind: 'tag', text: 'α chain', opacity: at(2, 0.04), camera: mc, anchor: () => mol.anchor('alpha'), offset: [-8, 6] },
-    { id: 'b2', kind: 'tag', text: 'β chain', opacity: at(2, 0.04), camera: mc, anchor: () => mol.anchor('beta'), offset: [8, -6] },
-    { id: 't3', kind: 'title', text: 'Oxygen binding', sub: 'Each haem holds one O₂ on its iron — four per haemoglobin', opacity: at(3, 0.08) },
-    { id: 'h3', kind: 'tag', text: 'Haem', opacity: at(3, 0.06), camera: mc, anchor: () => mol.anchor('haemRing'), offset: [-15, 12] },
-    { id: 'f3', kind: 'tag', text: 'Fe²⁺', opacity: at(3, 0.06), camera: mc, anchor: () => mol.anchor('fe'), offset: [18, 9] },
-    { id: 'o3', kind: 'tag', text: 'O₂', opacity: at(3, 0.06), camera: mc, anchor: () => mol.anchor('o2'), offset: [-15, -13] },
-    { id: 't4', kind: 'title', text: 'Amino-acid sequence', sub: 'β chain · 146 amino acids in a fixed order', opacity: at(4, 0.05) },
-  ];
-  const names = { V: 'Val', H: 'His', L: 'Leu', T: 'Thr', P: 'Pro', E: 'Glu' };
-  for (let i = 0; i < 6; i++) {
-    specs.push({ id: 'q' + i, kind: 'tag', small: true, text: names[mol.sequence[i]] ?? mol.sequence[i],
-      opacity: at(4, 0.03 + 0.004 * i), camera: mc, anchor: () => mol.anchor('bead' + i), offset: [0.6, -(9 - i * 0.95)] });
-  }
-  return specs;
-}
