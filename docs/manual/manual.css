@@ -133,9 +133,6 @@ h1 {
 .svg-label { font: 600 15px var(--sans); letter-spacing: .02em; }
 .svg-pill { font: 600 13px var(--sans); letter-spacing: .05em; }
 .svg-sign { font: 600 30px var(--sans); }
-.svg-quote { font: 500 23px var(--sans); fill: var(--ink); letter-spacing: .01em; }
-.svg-key { font: 600 22px var(--sans); fill: var(--ink); }
-.svg-or { font: 500 17px var(--sans); fill: var(--muted); }
 .svg-dist { font: 600 15px var(--sans); fill: var(--orange); letter-spacing: .02em; }
 .svg-zone { font: 600 15px var(--sans); fill: var(--blue); letter-spacing: .12em; }
 

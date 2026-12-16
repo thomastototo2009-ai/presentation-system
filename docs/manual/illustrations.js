@@ -167,13 +167,28 @@
       chain([[-34, -48], [-55, -80], [-71, -100]], [14, 12.5, 11], { creases: [1] }),
     ]
   }
-  // One half of palms-together (right half), front view.
-  function prayHalf() {
+  // Index finger extended, other fingers curled, thumb across them (pointing up).
+  function point() {
+    const parts = [
+      shape(blob([[-28, 8], [28, 8], [38, -30], [47, -70], [44, -98], [0, -106], [-40, -100], [-50, -72], [-42, -34]])),
+      chain([[38, -86], [40, -124]], 11, { closed: true, nail: false }),
+      chain([[17, -94], [18, -140]], 12, { closed: true, nail: false }),
+      chain([[-4, -96], [-5, -146]], 12.5, { closed: true, nail: false }),
+      chain([[-28, -96], [-30, -152], [-31, -204]], [11.5, 11, 10.5], { creases: [1] }),
+      chain([[-50, -38], [-46, -78], [-26, -94], [4, -98]], [14, 13, 12, 11], { closed: true, creases: [2] }),
+    ]
+    ;[[39, -124], [17.5, -140], [-4.5, -146]].forEach(([x, top], i) => parts[i + 1].details.push(line(`M${x - 6} ${top + 14} Q${x} ${top + 18} ${x + 6} ${top + 14}`)))
+    return parts
+  }
+  // Open hand at rest: fingers loosely together, thumb relaxed.
+  function relaxedHand() {
     return [
-      shape(blob([[0, 8], [34, 8], [42, -36], [38, -88], [24, -116], [2, -118]])),
-      chain([[9, -108], [8, -156], [5, -204]], [11, 10.5, 9.5], { nail: false, creases: [1] }),
-      chain([[22, -100], [19, -146], [13, -186]], [12, 11, 10], { nail: false, creases: [1] }),
-      chain([[34, -34], [26, -76], [13, -110]], [13, 12, 10.5], { closed: true, creases: [1] }),
+      shape(blob([[-28, 8], [28, 8], [38, -28], [44, -70], [40, -92], [22, -101], [0, -104], [-24, -101], [-40, -92], [-46, -68], [-40, -40], [-34, -14]])),
+      chain([[33, -86], [37, -112], [39, -136]], [9.5, 9, 8.5], { creases: [1] }),
+      chain([[14, -96], [16, -130], [17, -162]], [11, 10.5, 10], { creases: [1] }),
+      chain([[-7, -100], [-8, -138], [-9, -174]], [11.5, 11, 10.5], { creases: [1] }),
+      chain([[-28, -94], [-31, -128], [-33, -160]], [11, 10.5, 10], { creases: [1] }),
+      chain([[-36, -46], [-50, -68], [-58, -94], [-61, -116]], [14, 13, 12, 11], { creases: [2] }),
     ]
   }
   // Right hand of the reset triangle, in figure coordinates (apex on x = 0).
@@ -270,28 +285,35 @@
           tag(112, BASE, 'L 左手') +
           tag(328, BASE, 'R 右手')
       ),
-    arm: () => {
-      const half = (left) => {
-        const t = `translate(214 300) scale(${left ? -1 : 1} 1)`
-        const c = cuff({ cx: 25, cy: 16, rx: 23, ry: 7, rot: 12 }, t)
-        return { back: c.back, body: hand(prayHalf(), t), front: c.front }
-      }
-      const l = half(true), r = half(false)
-      return svg(
-        marks(214, 104, 40, 56, [-165, -15]) +
-          l.back + r.back + l.body + r.body + l.front + r.front +
-          timer(350, 120, 34, '0.5 s')
-      )
-    },
-    advance: () =>
+    // Both index fingers down for 0.5 s. The hands hang from above (vertical flip keeps the thumb inward).
+    next: () =>
       svg(
-        `<line x1="220" y1="84" x2="220" y2="322" stroke="#C9D0EA" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/>` +
-          place(openHand(), { x: 122, y: 300, left: true, rot: -14 }) +
-          place(openHand(), { x: 318, y: 300, rot: 14 }) +
-          qArrow([204, 92], [178, 66], [142, 64]) +
-          qArrow([236, 92], [262, 66], [298, 64]) +
-          tag(122, BASE, 'L 左手') +
-          tag(318, BASE, 'R 右手')
+        place(point(), { x: 116, y: 60, rot: 180 }) +
+          place(point(), { x: 324, y: 60, rot: 180, left: true }) +
+          qArrow([144, 288], [144, 300], [144, 326]) +
+          qArrow([296, 288], [296, 300], [296, 326]) +
+          timer(220, 176, 30, '0.5 s') +
+          tag(116, BASE, 'L 左手') +
+          tag(324, BASE, 'R 右手')
+      ),
+    back: () =>
+      svg(
+        place(point(), { x: 116, y: 300, left: true }) +
+          place(point(), { x: 324, y: 300 }) +
+          qArrow([144, 80], [144, 68], [144, 42]) +
+          qArrow([296, 80], [296, 68], [296, 42]) +
+          timer(220, 200, 30, '0.5 s') +
+          tag(116, BASE, 'L 左手') +
+          tag(324, BASE, 'R 右手')
+      ),
+    lockout: () =>
+      svg(
+        lock(220, 84) +
+          place(relaxedHand(), { x: 112, y: 290, left: true, rot: -8 }) +
+          place(relaxedHand(), { x: 328, y: 290, rot: 8 }) +
+          qArrow([176, 96], [176, 110], [176, 132]) +
+          qArrow([264, 96], [264, 110], [264, 132]) +
+          tag(220, BASE, '雙手放鬆 · 回到中立')
       ),
     reset: () => {
       const k = 1.22
@@ -305,24 +327,15 @@
           tag(220, BASE, '食指相觸 · 拇指相觸')
       )
     },
-    previous: () =>
-      svg(
-        marks(48, 84, 14, 30, [-160, -130, -100]) +
-          `<g transform="translate(60 64)">` +
-          hand([shape('M14 0 H306 Q320 0 320 14 V86 Q320 100 306 100 H110 L76 128 L82 100 H14 Q0 100 0 86 V14 Q0 0 14 0 Z')], '', 'bubble') +
-          `<text x="160" y="44" text-anchor="middle" class="svg-quote">“Friday,</text>` +
-          `<text x="160" y="76" text-anchor="middle" class="svg-quote">previous stage”</text>` +
-          `</g>` +
-          key(92, 232, 'PgUp', 112) +
-          `<text x="220" y="278" text-anchor="middle" class="svg-or">或</text>` +
-          key(244, 232, 'P', 104) +
-          tag(220, BASE, '語音或鍵盤 · Voice or keyboard')
-      ),
   }
-  function key(x, y, label, w) {
-    const h = 76
-    return `<g transform="translate(${x} ${y})">${hand([shape(`M10 0 H${w - 10} Q${w} 0 ${w} 10 V${h - 10} Q${w} ${h} ${w - 10} ${h} H10 Q0 ${h} 0 ${h - 10} V10 Q0 0 10 0 Z`)], '', 'key')}
-      ${line(`M12 ${h - 14} H${w - 12}`)}<text x="${w / 2}" y="${h / 2 + 4}" text-anchor="middle" class="svg-key">${label}</text></g>`
+  // Padlock, shackle closed: the navigation lock after a stage change.
+  function lock(cx, cy) {
+    const w = 64, h = 50, x = cx - w / 2, y = cy - 4
+    const body = `M${x + 12} ${y} H${x + w - 12} Q${x + w} ${y} ${x + w} ${y + 12} V${y + h - 12} Q${x + w} ${y + h} ${x + w - 12} ${y + h} H${x + 12} Q${x} ${y + h} ${x} ${y + h - 12} V${y + 12} Q${x} ${y} ${x + 12} ${y} Z`
+    const arc = `M${cx - 19} ${y + 4} V${y - 18} A19 19 0 0 1 ${cx + 19} ${y - 18} V${y + 4}`
+    return `<path d="${arc}" fill="none" stroke="${BLUE}" stroke-width="${LW * 2 + 8}"/><path d="${arc}" fill="none" stroke="#fff" stroke-width="8"/>` +
+      hand([shape(body)], '', 'lock') +
+      `<circle cx="${cx}" cy="${y + 20}" r="5" fill="${BLUE}"/><path d="M${cx} ${y + 24} V${y + 34}" stroke="${BLUE}" stroke-width="4" stroke-linecap="round"/>`
   }
 
   // ---------- room setup, top view (page 3) ----------
