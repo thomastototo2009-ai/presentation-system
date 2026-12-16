@@ -1,9 +1,12 @@
+import { triangle } from './triangle.js'
+
 // All geometry is measured in image widths, in selfie coordinates.
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const length3 = (a, b) => Math.hypot(distance(a, b), a.z - b.z)
 const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 export const dwell = { together: 500, triangle: 650, zoom: 200, rotate: 100, pan: 150, neutral: 200 }
 const maxGap = 220
+export const armedWindow = 3000
 
 export function hand(points, aspect) {
   const p = points.map(({ x, y, z }) => ({ x, y: y / aspect, z: z ?? 0 }))
@@ -26,18 +29,40 @@ export function hand(points, aspect) {
     open,
     palm: midpoint(p[0], p[9]),
     grip: midpoint(p[4], p[8]),
-    index: p[8],
-    thumb: p[4],
     middle: p[12],
     wrist: p[0],
     upright: open && p[0].y - p[12].y > 1.15 * scale,
-    pointing: fingers[0].extended,
+    points: p,
   }
 }
 
-// Reject incomplete and ambiguous pairs instead of assigning hands by screen position.
-export function pose(hands) {
-  const { Left: l, Right: r } = hands
+// The worker mirrors the incoming frame. On Thomas's camera the detector
+// reports Right for his left hand in that frame. Invert labels exactly once,
+// keeping the preview and drag coordinates unchanged. No x-order clutch.
+export function cameraPose({ labels, landmarks, aspect }, swap = false) {
+  const hands = {}
+  const tracked = []
+  const detected = labels.map(({ categoryName, score }, i) => {
+    const side = swap ? categoryName : { Left: 'Right', Right: 'Left' }[categoryName]
+    const h = hand(landmarks[i], aspect)
+    if (h) tracked.push(h)
+    const reliable = !!h && !!side && score >= 0.65
+    if (reliable) hands[side] = h
+    return {
+      side,
+      score,
+      reliable,
+      shape: !h ? 'small' : h.fist ? 'fist' : h.pinch ? 'pinch' : h.open ? 'open' : 'relaxed',
+    }
+  })
+  const diagnostics = tracked.length === 2 ? triangle(...tracked) : undefined
+  return { ...pose(hands, diagnostics), detected, triangle: diagnostics }
+}
+
+export function pose({ Left: l, Right: r }, diagnostics = l && r && triangle(l, r)) {
+  // The roof is symmetric. Handedness can be uncertain when the tips touch.
+  // Never use this shortcut to assign a clutch or drag.
+  if (diagnostics && !diagnostics.missing.length) return { kind: 'triangle' }
   if (!l || !r) return { kind: 'lost' }
   const s = (l.scale + r.scale) / 2
   if (Math.max(l.scale, r.scale) > 1.65 * Math.min(l.scale, r.scale)) return { kind: 'lost' }
@@ -45,20 +70,6 @@ export function pose(hands) {
   if (l.fist && r.open) return { kind: 'pan', point: r.palm }
   const span = distance(l.grip, r.grip)
   if (l.pinch && r.pinch && span > 0.72 * s) return { kind: 'zoom', span }
-  const top = midpoint(l.index, r.index)
-  const base = midpoint(l.thumb, r.thumb)
-  if (
-    l.pointing &&
-    r.pointing &&
-    distance(l.index, r.index) < 0.53 * s &&
-    distance(l.thumb, r.thumb) < 0.53 * s &&
-    base.y - top.y > 0.78 * s &&
-    Math.abs(top.x - base.x) < 0.55 * s &&
-    r.wrist.x - l.wrist.x > 1.25 * s &&
-    l.index.x - l.wrist.x > 0.46 * s &&
-    r.wrist.x - r.index.x > 0.46 * s
-  )
-    return { kind: 'triangle' }
   if (l.upright && r.upright) {
     if (distance(l.middle, r.middle) < 0.86 * s && distance(l.palm, r.palm) < 1.12 * s)
       return { kind: 'together' }
@@ -73,7 +84,7 @@ export class Gestures {
   locked = false
   status = 'Idle'
   cancel() {
-    this.last = this.kind = this.armed = this.anchor = undefined
+    this.last = this.kind = this.armedUntil = this.anchor = undefined
     this.status = this.locked ? 'Return to neutral' : 'Idle'
   }
   step(input, time) {
@@ -95,18 +106,33 @@ export class Gestures {
       }
       return
     }
-    if (kind === 'together') {
-      if (elapsed >= dwell.together) this.armed = time
-      this.status = this.armed !== undefined ? 'Armed · open palms' : 'Hold palms together'
-      return
+    // One fixed window per uninterrupted hold. Jitter while opening must
+    // neither extend the deadline nor force an immediate separation.
+    if (kind === 'together' && this.armedUntil === undefined) {
+      if (elapsed < dwell.together) {
+        this.status = 'Hold palms together'
+        return
+      }
+      this.armedUntil = this.since + dwell.together + armedWindow
     }
-    if (this.armed !== undefined && time - this.armed <= 1200 && ['opening', 'apart'].includes(kind)) {
-      if (kind === 'opening') return
-      this.locked = true
-      this.cancel()
-      return ['next']
+    if (this.armedUntil !== undefined) {
+      if (time > this.armedUntil && kind === 'together') {
+        this.status = 'Expired · separate palms'
+        return
+      }
+      if (time <= this.armedUntil) {
+        if (kind === 'apart') {
+          this.locked = true
+          this.cancel()
+          return ['next']
+        }
+        if (['together', 'opening', 'idle', 'neutral'].includes(kind)) {
+          this.status = 'Armed · open palms'
+          return
+        }
+      }
+      this.armedUntil = undefined
     }
-    this.armed = undefined
     if (!['zoom', 'rotate', 'pan', 'triangle'].includes(kind)) {
       this.status = 'Idle'
       return

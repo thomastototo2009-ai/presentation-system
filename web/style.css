@@ -147,3 +147,44 @@ textarea {
     grid-template-columns: 1fr;
   }
 }
+#diagnostics {
+  background: #08111d;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#diagnostics dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  margin: 6px 0;
+  border-block: 1px solid #354359;
+  padding: 5px 0;
+}
+#diagnostics dd {
+  margin: 0;
+  color: #b4c6db;
+  text-align: right;
+}
+#diagnostics dd.match {
+  color: #83f3dc;
+  font-weight: 700;
+}
+#triangleDetail {
+  color: #ffdc9b;
+}
+details {
+  margin-bottom: 12px;
+}
+@media (min-width: 851px) {
+  video {
+    max-height: 20vh;
+  }
+  aside {
+    gap: 6px;
+  }
+  header,
+  main {
+    padding-block: 10px;
+  }
+}

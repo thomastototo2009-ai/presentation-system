@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { json } from 'node:stream/consumers'
+import { points, raw, roof } from './hands.js'
 import { local } from './chrome.js'
 
 await local(async (p) => {
@@ -66,4 +67,90 @@ await local(async (p) => {
   await p.click('#voice')
   assert.equal(await text('tracking'), 'Camera off')
   assert.equal(await text('speech'), 'Voice off')
+  assert.equal(await stage.locator('#diagnostics').count(), 0)
+  await checkFeedback(p)
 })
+
+// After the real WASM smoke test, supply controlled worker outputs through
+// the same camera callback. No fixture or debugging API ships to the viewer.
+async function checkFeedback(p) {
+  await p.reload()
+  await p.evaluate(() => {
+    const WorkerBase = window.Worker
+    window.Worker = class {
+      constructor(url, ...args) {
+        if (url !== 'tracker.js') return new WorkerBase(url, ...args)
+      }
+      postMessage() {
+        let t = performance.now()
+        window.feed = (input, n = 1) => {
+          for (let i = 0; i < n; i++) {
+            t += 100
+            this.onmessage({ data: { ...input, time: t } })
+          }
+        }
+      }
+      terminate() {}
+    }
+  })
+  await p.click('#camera')
+  await p.waitForFunction(() => typeof window.feed === 'function')
+  const wrong = roof()
+  wrong[0][4].x -= 0.17
+  const evidence = await p.evaluate(
+    ({ rotate, pan, zoom, wrong, reset, neutral, together, apart }) => {
+      const text = (id) => document.getElementById(id).textContent
+      const evidence = {}
+      for (const [id, input] of Object.entries({ rotate, pan, zoom })) {
+        window.feed(input, 4)
+        evidence[id] = text(id)
+      }
+      window.feed(wrong, 8)
+      evidence.reason = text('triangleDetail')
+      window.feed(reset, 4)
+      evidence.hold = text('triangle')
+      window.feed(reset, 10)
+      evidence.action = text('action')
+      window.feed(neutral, 5)
+      window.feed(together, 26)
+      evidence.armed = text('together')
+      window.feed(apart, 10)
+      evidence.stage = text('number')
+      evidence.lock = text('gesture')
+      return evidence
+    },
+    {
+      rotate: raw([points('fist', 0.3), points('pinch', 0.7)]),
+      pan: raw([points('fist', 0.3), points('open', 0.7)]),
+      zoom: raw([points('pinch', 0.3), points('pinch', 0.7)]),
+      wrong: raw(wrong),
+      reset: raw(roof()),
+      neutral: raw([points('fist', 0.3), points('fist', 0.7)]),
+      together: raw([points('open', 0.47), points('open', 0.53)]),
+      apart: raw([points('open', 0.3), points('open', 0.7)]),
+    },
+  )
+  for (const kind of ['rotate', 'pan', 'zoom']) assert.equal(evidence[kind], 'Active')
+  assert.match(evidence.reason, /thumb/i)
+  assert.match(evidence.hold, /300 \/ 650/)
+  assert.equal(evidence.action, 'Gesture · reset')
+  assert.equal(evidence.armed, 'Armed · 1.0 s')
+  assert.equal(evidence.stage, '02')
+  assert.equal(evidence.lock, 'Return to neutral')
+  const saving = p.waitForEvent('download')
+  await p.click('#export')
+  const log = await json(await (await saving).createReadStream())
+  assert.ok(
+    log.distances.some(
+      (d) => d.triangle?.thumbGap > 0.44 && d.triangle.missing.includes('Touch thumb tips'),
+    ),
+  )
+  assert.ok(log.distances.some((d) => d.pose === 'triangle' && !d.triangle.missing.length))
+  assert.deepEqual(
+    log.events.map((e) => e.name),
+    ['reset', 'next'],
+  )
+  assert.ok(!JSON.stringify(log).includes('"points"'))
+  await p.click('#camera')
+  console.log('PASS · live gesture rows, roof feedback and distances, delayed opening and lock')
+}

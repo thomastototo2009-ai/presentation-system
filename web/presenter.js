@@ -1,6 +1,7 @@
 import { view } from './view.js'
 import { initial, apply, keys } from './controls.js'
 import { Gestures } from './gestures.js'
+import { indicators } from './diagnostics.js'
 import { camera } from './camera.js'
 import { voice } from './voice.js'
 
@@ -14,6 +15,8 @@ const events = []
 const voiceDetections = []
 const frames = []
 let lastSample = -Infinity
+const distances = []
+let lastDistance = -Infinity
 let state = initial,
   pointer,
   alive = 0
@@ -104,10 +107,22 @@ const stopCamera = camera({
       frames.push({ ms: Math.round(time), pose: input.kind, tracking: el('tracking').textContent })
       lastSample = time
     }
-    if (state.frozen) return
-    const action = gestures.step(input, time)
+    const action = !state.frozen && gestures.step(input, time)
     if (action) dispatch('Gesture', action)
-    el('gesture').textContent = gestures.status
+    indicators(input, gestures, time, state.frozen)
+    // Capture failed attempts too. Never retain images or raw landmark coordinates.
+    if (time - lastDistance >= 100) {
+      distances.push({
+        ms: Math.round(time),
+        pose: input.kind,
+        status: el('gesture').textContent,
+        hands: input.detected ?? [],
+        swap: el('swap').checked,
+        triangle: input.triangle ?? null,
+      })
+      lastDistance = time
+      if (distances.length > 1200) distances.shift()
+    }
   },
 })
 const stopVoice = voice(el('voice'), el('speech'), (action) => {
@@ -124,7 +139,7 @@ el('export').onclick = () => {
     new Blob(
       [
         JSON.stringify(
-          { elapsedMs: Math.round(performance.now()), events, voiceDetections, frames },
+          { elapsedMs: Math.round(performance.now()), events, voiceDetections, frames, distances },
           null,
           2,
         ),

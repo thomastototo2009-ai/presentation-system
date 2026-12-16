@@ -1,4 +1,4 @@
-import { hand, pose } from './gestures.js'
+import { cameraPose } from './gestures.js'
 export function camera({ video, picker, button, status, swap, frame }) {
   let active
   async function devices() {
@@ -82,14 +82,8 @@ export function camera({ video, picker, button, status, swap, frame }) {
           status.textContent = 'Stale frame'
           return lost()
         }
-        const hands = {},
-          labels = []
-        data.labels.forEach(({ categoryName, score }, i) => {
-          const side = swap.checked ? (categoryName === 'Left' ? 'Right' : 'Left') : categoryName
-          labels.push(side)
-          if (score >= 0.65) hands[side] = hand(data.landmarks[i], data.aspect)
-        })
-        const input = pose(hands)
+        const input = cameraPose(data, swap.checked)
+        const labels = input.detected.map((h) => h.side + (h.reliable ? '' : '?'))
         count++
         if (last - tick >= 1000) {
           fps = Math.round((1000 * count) / (last - tick))

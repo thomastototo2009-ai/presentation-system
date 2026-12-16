@@ -28,14 +28,19 @@
             both pinches, then spread or close to zoom.
           </p>
           <p>
-            Hold palms together for 0.5 s, then open for next. Hold a triangle for reset. Relax both
-            hands in view after either action.
+            Hold palms together for 0.5 s, then open within 3 s for next. For reset, keep fingers
+            together and angle them up like a roof. Touch fingertips at the top and horizontal thumb tips
+            at the base for 0.65 s. Relax both hands in view after either action.
           </p>
           <p>
             Say “Friday” followed by next stage, previous stage, zoom in, zoom out, reset view, freeze or
             resume in one utterance.
           </p>
         </details>
+        <textarea
+          aria-label="Presenter notes"
+          placeholder="Presenter notes · private to this window"
+        ></textarea>
       </section>
       <aside>
         <div class="row">
@@ -47,14 +52,29 @@
         </select>
         <video muted playsinline></video>
         <label><input type="checkbox" id="swap" /> Swap hand labels</label>
-        <output id="tracking">Camera off</output><strong id="gesture">Idle</strong>
+        <output id="tracking">Camera off</output>
+        <div id="diagnostics">
+          <strong id="gesture">Idle</strong>
+          <div id="shapes">Waiting for hands</div>
+          <dl>
+            <dt>Rotate</dt>
+            <dd id="rotate">—</dd>
+            <dt>Pan</dt>
+            <dd id="pan">—</dd>
+            <dt>Zoom</dt>
+            <dd id="zoom">—</dd>
+            <dt>Next stage</dt>
+            <dd id="together">—</dd>
+            <dt>Triangle reset</dt>
+            <dd id="triangle">—</dd>
+          </dl>
+          <div id="triangleDetail">Keep both hands in view</div>
+        </div>
         <div class="row">
           <h2>Friday</h2>
           <button id="voice">Start voice</button>
         </div>
         <output id="speech">Voice off</output>
-        <h2>Presenter notes</h2>
-        <textarea aria-label="Presenter notes" placeholder="Private to this window"></textarea>
         <div class="row"><output id="counts">0 events</output><button id="export">Save log</button></div>
       </aside>
     </main>
