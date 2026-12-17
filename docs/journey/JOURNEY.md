@@ -57,10 +57,20 @@ cd visual && npm run serve      # then open http://127.0.0.1:8080/ on the big sc
 ### Checks on this branch
 
 - **Questions file:** `npm run test:questions`, 9 of 9 passed.
-- **Advance test:** see [the results below](#advance-test-72-stops).
+- **Advance test:** all passed across the 72 stops; see [the results below](#advance-test-72-stops).
 - **Stills:** all 72 stops at 1080p and 4K, plus 46 in-between frames (the new ones show the Griffith transformation, recruitment, the polymerase trail, splicing, the release factor cutting the chain, the subunits splitting, the volume dial and liquid moving in each pipette mode). All were reviewed in four rounds of contact sheets; labels were moved wherever they clipped or overlapped.
 - **Performance: not measured on this branch.** This Mac stayed on battery for the whole session (Chrome caps at 30 fps on battery, so a run would say nothing). The new worlds are light, and each is only drawn during its own chapter. **Run `npm run capture:perf` on mains power before the lesson.**
 - **Root `npm test`** still fails in `tests/journey.test.js`, as on PR #8, until Codex updates the room for the new stops.
+
+### Advance test (72 stops)
+
+`npm run test:advance` with 3 s holds (10 s on PR #8; the shorter hold keeps a 72-stop run under an hour), Chrome on the M4, real key events. **All passed.**
+
+- **Keyboard:** next once per stop 1 → 72, then previous back to 1: 142 of 142 landed on the adjacent stop and stayed still.
+- **Held key, three quick presses, mid-flight reversal:** each moved exactly one stop or returned to the stop it left.
+- **`applyState`:** 142 single stage changes, each re-sent 10 times: each landed on the adjacent stop only. A jump from stage 4 to 9 cut to 8 and flew 8 → 9 only.
+- **Secrecy:** `window.presentation.stops` holds student views only; no answer in the page before any of the 11 reveals.
+- **One test fix.** The test kept its keyboard tab rendering while it opened a second full scene for `applyState`. With nine worlds, Chrome closed the tab, twice. The test now closes each tab before opening the next. The page itself does not leak: three full walks of all 72 stops (about 25 minutes) kept the JS heap at 53–78 MB and the GPU process at 56–87 MB, with no errors.
 
 ### Needs your judgement (two-part lesson)
 
@@ -106,7 +116,7 @@ Together they chained the journey on to the end.
 
 ## Video
 
-[journey-1920x1080.mp4](journey-1920x1080.mp4) plays all 38 stops forward in 3 min 28 s, including all 11 questions and their reveals. It is 1080p, 30 fps, deterministic frames, with a 2.5 s hold at each stop and 4 s at the end. It is compressed to 24 MB for the repo; a higher-quality (CRF 18, about 210 MB) render can be regenerated with `npm run capture:video`.
+[journey-1920x1080.mp4](journey-1920x1080.mp4) plays all **72 stops** of the two-part lesson forward in 7 min 23 s, including all 11 questions and their reveals and the whole of Part 2. It is 1080p, 30 fps, deterministic frames, with a 2.5 s hold at each stop and 4 s at the end. It is compressed to 37 MB for the repo (CRF 30); a higher-quality render (CRF 18, about 500 MB) can be regenerated with `npm run capture:video`. The 38-stop video of PR #8 is replaced on this branch.
 
 ## Stops
 
