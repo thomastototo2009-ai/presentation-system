@@ -30,23 +30,19 @@ await local(async (p) => {
     }
     requestAnimationFrame(sample)
   })
-  const arrive = async (n, forward = true) => {
-    const stop = stops[n - 1]
+  const arrive = async (n) => {
     await stage.waitForFunction(
       (n) => window.presentation.state().s === n - 1 && !window.presentation.state().transitioning,
       n,
     )
     await p.waitForFunction(() => document.querySelector('#flight').textContent !== 'In flight')
     const actual = await stage.evaluate(() => window.presentation.state())
-    assert.equal(actual.id, stop.id)
-    assert.equal(actual.stop, n - 1)
-    assert.equal(actual.frozen, !!stop.code)
-    const reveal = forward && !!stops[n - 2]?.code
-    assert.equal(await stage.locator('#choices div').count(), stop.code ? 4 : reveal ? 1 : 0)
-    assert.equal(await stage.locator('#choices .correct').count(), reveal ? 1 : 0)
+    assert.equal(actual.id, stops[n - 1].id)
+    assert.equal(actual.frozen, !!stops[n - 1].question)
+    assert.equal(await stage.locator('#choices div').count(), stops[n - 1].options?.length ?? 0)
     assert.equal(await stage.isVisible('#join'), false)
   }
-  const run = process.env.QUICK ? 7 : stops.length
+  const run = process.env.QUICK ? 6 : 21
   for (let n = 2; n <= run; n++) {
     await p.keyboard.press('n')
     await p.keyboard.press('n')
@@ -70,9 +66,9 @@ await local(async (p) => {
     }
   })
   console.log('Chrome RAF during journey with simulated devices', fps)
-  if (run === stops.length) {
+  if (run === 21) {
     await p.keyboard.press('n')
-    assert.equal(await p.textContent('#number'), String(stops.length))
+    assert.equal(await p.textContent('#number'), '21')
   }
   await p.click('#voice')
   await p.click('#camera')
@@ -83,9 +79,6 @@ await local(async (p) => {
       postMessage() {
         let t = performance.now()
         window.feed = (data, n) => {
-          // A real flight can take longer than the preceding synthetic clip.
-          // Start each burst on the current camera clock, preserving gaps.
-          t = Math.max(t, performance.now() - 100)
           for (let i = 0; i < n; i++) this.onmessage({ data: { ...data, time: (t += 100) } })
         }
       }
@@ -114,7 +107,7 @@ await local(async (p) => {
   )
   await rest()
   await feed([point(0, 0.3), point(0, 0.7)], 18)
-  await arrive(run - 1, false)
+  await arrive(run - 1)
   await rest()
   await feed([point(180, 0.3), point(180, 0.7)], 18)
   await arrive(run)

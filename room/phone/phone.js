@@ -26,39 +26,36 @@ function render(event) {
   if (event.type !== 'pad' || event.revision < revision) return
   revision = event.revision
   // Another student voting must never replace a button under a finger.
-  const display = JSON.stringify([event.question, event.choice, event.closed])
+  const display = JSON.stringify([event.stage, event.choice])
   if (display === displayed) return
   displayed = display
   el('#retry').hidden = true
-  const q = event.question
+  const q = event.stage?.interaction
   const choice = event.choice
-  const revealed = q?.correct_index !== undefined
-  el('h1').textContent = q?.stem_en ?? 'Watch the big screen'
-  el('#context').textContent = q?.context_en ?? ''
-  el('#why').textContent = revealed ? q.reveal_en : ''
+  const revealed = q?.correctIndex !== undefined
+  el('h1').textContent = q?.question ?? 'Watch the big screen'
+  el('#why').textContent = revealed ? q.explanation : ''
   status(
     !q
       ? 'Joined · waiting for a question'
       : revealed
-        ? 'Answer · ' + 'ABCD'[q.correct_index]
+        ? 'Answer · ' + 'ABCD'[q.correctIndex]
         : choice !== null
           ? 'Answer saved · ' + 'ABCD'[choice]
-          : event.closed
-            ? 'Voting closed'
-            : 'Choose one answer',
+          : 'Choose one answer',
   )
   el('section').replaceChildren(
-    ...(q?.options_en ?? []).map((text, i) => {
+    ...(q?.options ?? []).map((text, i) => {
       const button = document.createElement('button')
       button.textContent = 'ABCD'[i] + '   ' + text
-      button.disabled = event.closed || choice !== null
+      button.disabled = revealed || choice !== null
       button.classList.toggle('selected', choice === i)
-      button.classList.toggle('correct', q.correct_index === i)
+      button.classList.toggle('correct', q.correctIndex === i)
       button.onclick = async () => {
         for (const b of el('section').children) b.disabled = true
         status('Sending…')
         try {
-          const messages = await api({ type: 'answer', stageId: q.id, choice: i })
+          const messages = await api({ type: 'answer', stageId: event.stage.id, choice: i })
           messages.forEach(render)
         } catch {
           // Read back the authoritative choice even when the POST acknowledgement was lost.

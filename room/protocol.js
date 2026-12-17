@@ -15,52 +15,37 @@ export function apply(room, msg, credential) {
   }
   if (credential !== room.host) core.fail(403, 'Host required')
   if (msg?.type === 'room_close') return core.apply(room, msg, credential)
-  if (
-    msg?.type !== 'sync' ||
-    !Number.isSafeInteger(msg.seq) ||
-    typeof msg.showAnswer !== 'boolean' ||
-    !Array.isArray(msg.revealed)
-  )
+  if (msg?.type !== 'sync' || !Number.isSafeInteger(msg.seq) || !Array.isArray(msg.revealed))
     core.fail(400, 'Expected checkpoint')
   if (msg.seq <= (room.seq ?? 0)) return
   room.seq = msg.seq
-  // Catch up even if the presenter passed a reveal while disconnected.
-  // Only the final checkpoint can send an answer to phones.
-  function select(id) {
-    room.index = stages.findIndex((s) => s.id === id)
-    if (room.index < 0) core.fail(400, 'Unknown checkpoint')
-    if (!room.rounds[id]) core.apply(room, { type: 'question_open', stageId: id }, credential)
-    return room.rounds[id]
-  }
+  // A visual stop need not be a poll. Reconcile the five checkpoints atomically
+  // so a reconnect never opens intermediate questions or erases earlier votes.
   for (const id of msg.revealed) {
-    if (room.rounds[id]?.revealed) continue
-    const round = select(id)
+    const index = stages.findIndex((s) => s.id === id)
+    if (index < 0) core.fail(400, 'Unknown checkpoint')
+    const round = room.rounds[id]
+    if (!round || round.revealed) continue
+    room.index = index
     if (Object.keys(round.answers).length) core.apply(room, { type: 'reveal', stageId: id }, credential)
-    else round.revealed = true // hands-up vote
+    else round.revealed = true // hands-up only
+    room.lastReveal = id
   }
   room.active = msg.stageId
-  room.showAnswer = msg.showAnswer
-  if (room.active !== null) select(room.active)
-}
-
-// Enumerate phone fields explicitly. Never spread a complete record, even after reveal.
-function phoneQuestion(stage, revealed) {
-  const { id, title, interaction: q } = stageView(stage, 'student', revealed)
-  const context = lesson.contexts[id]
-  return {
-    id,
-    code: title,
-    stem_en: q.question,
-    options_en: q.options,
-    ...(context && { context_en: context }),
-    ...(revealed && { correct_index: q.correctIndex, reveal_en: q.explanation }),
+  if (room.active === null) {
+    if (room.lastReveal) room.index = stages.findIndex((s) => s.id === room.lastReveal)
+    return
   }
+  room.index = stages.findIndex((s) => s.id === room.active)
+  if (room.index < 0) core.fail(400, 'Unknown checkpoint')
+  if (!room.rounds[room.active])
+    core.apply(room, { type: 'question_open', stageId: room.active }, credential)
 }
 
 export function snapshot(room, identity) {
   const stage = stages[room.index]
   const round = room.rounds[stage.id]
-  const visible = room.active
+  const visible = room.active || room.lastReveal
   const events = visible ? core.snapshot(room, identity) : []
   if (identity === room.host) {
     const stats = events.find((m) => m.type === 'aggregate') ?? {
@@ -72,13 +57,11 @@ export function snapshot(room, identity) {
     return [{ ...stats, revealed: !!round?.revealed, seq: room.seq ?? 0 }]
   }
   if (!room.students.includes(identity)) return []
-  const revealed = !!(visible && room.showAnswer && round.revealed)
-  const safe = events.filter((m) => m.type === 'question_open' || (revealed && m.type === 'reveal'))
+  const safe = events.filter((m) => m.type !== 'aggregate')
   safe.push({
     type: 'pad',
     revision: room.revision,
-    question: visible ? phoneQuestion(stage, revealed) : null,
-    closed: !!(visible && round.revealed),
+    stage: visible ? stageView(stage, 'student', round.revealed) : null,
     choice: visible ? (round.answers[identity] ?? null) : null,
   })
   return safe

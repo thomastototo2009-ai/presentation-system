@@ -39,6 +39,6 @@ Release the fist or drag shape to stop a drag. Release either pinch to stop zoom
 
 Wait for **In flight** to clear before advancing again. Repeating the same direction during a flight has no effect. The opposite direction returns to the origin. Each stop starts with a fresh view.
 
-Stops 5, 9, 13, 16 and 19 hold the model still. They use Q-A1 through Q-A5 in order. At a hold, use the presenter’s Question menu to select any of the 11 records in `questions/questions.json`, including Q-B1 through Q-B6. The selection applies to that visit. Ask students to answer by phone or raise their hands for A–D. Advance once to show the correct option and reveal line over the next scene. Manual freeze still requires Resume. The audience sees options on questions and a QR invitation at the opening and questions when a room is live. Counts and response bars stay on the MacBook.
+Stops 5, 9, 13, 16 and 19 hold the model still. Ask students to answer by phone or raise their hands for A–D. Advance once to reveal. Manual freeze still requires Resume. The audience sees options on questions and a QR invitation at the opening and questions when a room is live. Counts and response bars stay on the MacBook.
 
 See [integration setup and acceptance checks](INTEGRATION.md) and the [earlier control trials](PHASE1.md).

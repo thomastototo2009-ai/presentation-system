@@ -3,85 +3,39 @@ body {
 }
 #answer {
   position: fixed;
-  inset: 0;
+  inset: auto 5vw 5vh;
   display: flex;
   gap: 3vw;
-  align-items: center;
+  align-items: flex-end;
   justify-content: flex-end;
-  padding: 5vh 5vw;
   color: white;
   font: 500 2.8vh/1.25 var(--font);
   pointer-events: none;
 }
 #answer [hidden],
-#answer[hidden],
-#labels .question,
-.asking #labels {
+#answer[hidden] {
   display: none;
 }
-.asking #answer {
-  background: linear-gradient(90deg, #030910e8, #07121c98);
-}
-#card {
-  flex: 1;
-  min-width: 0;
-  max-width: 80vw;
-  margin: auto;
-}
-#questionCode {
-  font-size: 2.5vh;
-  color: #8fd8ff;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-#stem {
-  font-size: 4.7vh;
-  margin: 1.6vh 0 2.4vh;
-  line-height: 1.12;
-  text-wrap: balance;
-}
-#context:not(:empty) {
-  font:
-    500 2.8vh/1.4 ui-monospace,
-    monospace;
-  color: #b6e7ff;
-  margin-bottom: 2.5vh;
-}
 #choices {
+  flex: 1;
   display: grid;
   gap: 1vh;
+  text-shadow: 0 1px 4px #000;
 }
 #choices div,
 #join {
-  padding: 1.6vh 1.4vw;
-  background: rgba(4, 12, 22, 0.9);
+  padding: 1.35vh 1.4vw;
+  background: rgba(4, 12, 22, 0.88);
   border-radius: 1.3vh;
 }
 #choices div {
   white-space: pre-wrap;
-  border: 1px solid #ffffff30;
-  font-size: 3.1vh;
 }
 #choices div:first-letter {
   color: #8fd8ff;
   font-weight: 700;
 }
-#choices .correct {
-  background: #124c43;
-  border-color: #85ffdc;
-  color: #e2fff4;
-}
-#choices .correct:first-letter {
-  color: #85ffdc;
-}
-#explanation:not(:empty) {
-  margin-top: 2.6vh;
-  font-size: 3vh;
-  color: #aeffdf;
-  text-wrap: pretty;
-}
 #join {
-  align-self: flex-end;
   text-align: center;
   font-size: 2.3vh;
 }
@@ -91,33 +45,4 @@ body {
   height: 23vh;
   margin-bottom: 1vh;
   image-rendering: pixelated;
-}
-
-/* The answer accompanies the next scene without taking another stop. */
-.revealing #answer {
-  align-items: flex-start;
-  padding-top: 3vh;
-}
-.revealing #card {
-  background: #030910e6;
-  border-radius: 1.4vh;
-  padding: 1.6vh 2vw;
-  margin: 0 auto;
-  max-width: 82vw;
-}
-.revealing #stem,
-.revealing #questionCode {
-  display: none;
-}
-.revealing #choices .correct {
-  background: none;
-  border: 0;
-  padding: 0;
-  font-size: 2.9vh;
-  color: #85ffdc;
-}
-.revealing #explanation {
-  margin-top: 0.8vh;
-  font-size: 2.5vh;
-  color: white;
 }

@@ -1,6 +1,6 @@
 # STATUS — Gesture-Controlled 3D Presentation
 
-Updated 17 December 2026
+Updated 16 December 2026
 
 ## Where we are
 
@@ -19,14 +19,14 @@ Updated 17 December 2026
   - Stills, video and 12 judgement items are in [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md).
   - **Stage-advance fix.** Thomas found that one press of next flew on through the stops to the end. **One input now moves exactly one stop and holds there.** Details are under the Phase 2 handoff below.
 
-- **PR #7 merged the 21-stop integration.** The follow-up on `integration/journey-rooms` uses Thomas’s unchanged `questions/questions.json` for screen and phone. The five existing holds default to Q-A1 through Q-A5. The presenter can select any of the 11 records at a hold. PR #8 and its proposed 33-stop sequence await Thomas’s approval.
-- **Local verification** covered 12 simulated students across 11 questions. All 132 votes counted, 121 duplicate attempts were rejected, and saved choices survived reconnects. Phone responses withheld the answer until advance. Counts stayed on the presenter. See `INTEGRATION.md` for the simulation limits. The cloud room is packaged and has no live deployment yet.
+- **Integration is on `integration/journey-rooms`, awaiting Thomas’s retest.** The 21-stop audience scene uses the vendored r187 renderer unchanged. The presenter controls it through `applyState`. The five questions hold the view and support hands-up answers offline. A separate Worker build supports phone answering. Public deployment is pending approval.
+- **Automated integration checks** passed on the M4. Two 1080p runs averaged 60.0 and 59.9 browser frames/s with synthetic devices. The second run reduced internal resolution to 1486 × 836 and dipped to 8 tracking fps. A later six-stop run dipped to 6 tracking fps. Check tracking under real load. Gesture replay drove the real model. A two-minute synthetic teaching sequence caused zero navigations. The local 12-student Worker trial covered reconnect, duplicate rejection, reveal and network loss. See [scope and limits](INTEGRATION.md).
 
 ## Next actions
 
-1. Confirm cloud deployment approval before the trial with student phones on mobile data.
-2. Thomas retests on extended displays with the room checklist, including back-row QR scanning, a Wi-Fi-off cold start, real gestures, speech and a network interruption. Confirm the text contexts and the intended codon chart with Claude.
-3. Keep this branch unmerged until Thomas retests. Only after separate approval of PR #8 should the stage cap and automatic question mapping change.
+1. **Thomas** reviews the proposed choices and authorises an isolated cloud preview for the mobile-data trial.
+2. **Thomas** retests on extended displays with real hands and speech, a physical Wi-Fi-off cold start and mobile-data phones. Record results against the [integration checklist](INTEGRATION.md) and [room sheet](PHASE1.md).
+3. **Codex** addresses failures and Muse reviews the results. Keep the integration PR unmerged until Thomas retests.
 
 ## Phase 1 evidence
 

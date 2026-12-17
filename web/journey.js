@@ -1,32 +1,22 @@
 import { STOPS } from '../visual/src/story.js'
-import { record } from '../questions/records.js'
 
-// Main has five question positions. The six B records have no automatic
-// positions until the transcription journey is approved.
-const codes = {
-  'q-carrier': 'Q-A1',
-  'q-one-change': 'Q-A2',
-  'q-pairing': 'Q-A3',
-  'q-protein-yet': 'Q-A4',
-  'q-first-codon': 'Q-A5',
+// The scene owns stop order and prompts. These choices also serve the hands-up fallback.
+const options = {
+  'q-carrier': ['DNA', 'Haemoglobin', 'Glucose', 'Water'],
+  'q-one-change': ['No effect is possible', 'The protein always disappears', 'Its behaviour can change'],
+  'q-pairing': ['T A C C A C', 'A T G G T G', 'U A C C A C', 'C A C C A T'],
+  'q-protein-yet': ['Yes, inside the nucleus', 'Yes, on a ribosome', 'No, only RNA so far'],
+  'q-first-codon': ['Glycine', 'Methionine', 'Valine', 'Alanine'],
 }
-export const stops = STOPS.map(({ id, name, question }) => {
-  if (!question) return { id, name }
-  const q = record(codes[id])
-  return { id, name: q.code + ' · Question', code: q.code }
-})
+export const stops = STOPS.map(({ id, name, question }) => ({
+  id,
+  name,
+  question: question?.replaceAll('<br>', ' ').replaceAll(/ +/g, ' '),
+  options: options[id],
+}))
+export const questions = stops.filter((stop) => stop.question)
 export const current = (stage) => stops[stage - 1]
 export const label = (option, i) => 'ABCD'[i] + '   ' + option
 export function projection(state) {
-  return { ...state, frozen: state.frozen || !!current(state.stage).code }
-}
-
-// Reveal only when leaving a question forwards. Keep its ID through the
-// following stop so reloads and reconnects display the same answer.
-export function pollAt(stage, previousStage, previousPoll) {
-  const { code } = current(stage)
-  if (code) return { id: record(code).id, reveal: false }
-  if (previousPoll && !previousPoll.reveal && stage === previousStage + 1)
-    return { id: previousPoll.id, reveal: true }
-  return null
+  return { ...state, frozen: state.frozen || !!current(state.stage).question }
 }
