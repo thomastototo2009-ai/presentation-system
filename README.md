@@ -20,7 +20,7 @@ Use the integration worktree with Node.js 22.9+ and desktop Chrome. The prepared
 
 **Every presentation** — run `npm start`, then open [the local presenter](http://127.0.0.1:4173/) in Chrome. No package installation, external server, account or speech service is needed at launch. Stop the server with Ctrl-C after closing the windows.
 
-1. Select extended displays in macOS. Open the stage from the presenter, move the new window to the audience display and double-click it or press Enter for fullscreen. The audience sees the 21-stop journey. The current stop panel on the MacBook doubles as the mouse pad. Only the camera preview is mirrored. Leave the presenter visible. A stage reload receives the current state. After reloading the presenter, reopen the stage.
+1. Select extended displays in macOS. Open the stage from the presenter, move the new window to the audience display and double-click it or press Enter for fullscreen. The audience sees the 38-stop journey. The current stop panel on the MacBook doubles as the mouse pad. Only the camera preview is mirrored. Leave the presenter visible. A stage reload receives the current state. After reloading the presenter, reopen the stage.
 2. Turn Center Stage off in macOS. Start camera, allow access, then select the MacBook camera or a connected USB camera. Raise one hand at a time and check the anatomical label. Leave **Swap hand labels** unchecked on the built-in camera. It is an override for a reversed feed. Keep both hands visible at comparable depth.
 3. Start voice separately and wait for **Listening**. Say “Friday, next stage” as one utterance, then pause. The other six commands are previous stage, zoom in, zoom out, reset view, freeze and resume. Only final, confident matches with the prefix execute. Saying the code word on its own never arms a later sentence.
 4. Use **Save log** before reloading. The local JSON contains elapsed milliseconds, action events, recognised commands sampled tracking status, stage frame rate and internal render size. The latest 1,200 diagnostic samples include hand count, index directions and angles, pointing hold timing and lock state, normalised triangle distances, hand labels and reasons for a missed match. It excludes notes, raw speech, images and raw landmark coordinates. An event is one applied control update. One drag can produce many events. Count the attempts separately using [the room checklist](PHASE1.md).
@@ -39,6 +39,8 @@ Release the fist or drag shape to stop a drag. Release either pinch to stop zoom
 
 Wait for **In flight** to clear before advancing again. Repeating the same direction during a flight has no effect. The opposite direction returns to the origin. Each stop starts with a fresh view.
 
-Stops 5, 9, 13, 16 and 19 hold the model still. Ask students to answer by phone or raise their hands for A–D. Advance once to reveal. Manual freeze still requires Resume. The audience sees options on questions and a QR invitation at the opening and questions when a room is live. Counts and response bars stay on the MacBook.
+Each of the 11 questions and its following reveal hold the model still. Both use the visual’s own card. Ask students to answer by phone or raise their hands for A–D. Advance once to reveal. Manual freeze still requires Resume. The audience sees options on questions and a QR invitation at the opening and questions when a room is live. Counts and response bars stay on the MacBook.
+
+**Background music** is optional. Choose a local audio file in the presenter and press Play. The player loops and has its own volume and pause controls. Choose the file again after reloading. Keep audio out of Git.
 
 See [integration setup and acceptance checks](INTEGRATION.md) and the [earlier control trials](PHASE1.md).
