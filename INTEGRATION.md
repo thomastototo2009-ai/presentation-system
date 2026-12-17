@@ -19,7 +19,21 @@ In the prepared worktree run `npm start` and open [the presenter](http://127.0.0
 
 The Worker sends `studentView` to phones. At the reveal stop it adds `revealView`. Figures, aggregate counts and the shared file stay off the phone origin. The presenter closes voting on departure and syncs the next poll on arrival. Room updates never block the local controls.
 
-In **Background music**, select a local file and use the presenter player. It starts paused at 20% volume and loops once playing. The browser uses a temporary blob URL. Reloading clears the selection. No track is distributed, uploaded, or committed.
+The presenter loads an optional local track from the file picker or a local MP3 path in ignored `.env.music`. Web Audio trims quiet ends and blends up to one second across the loop in memory. The original stays untouched. Music starts off with 20% gain. On and off fade over 800 and 550 ms. By default questions, reveals and pipette stops reduce playback to a quarter of the selected gain over 350 ms. The gain returns over 900 ms. A stop can override this with boolean `musicDuck`. No track or path is sent to the Worker.
+
+## Part 2 interface
+
+The cap and presenter total come directly from `STOPS.length`. The default build has 38 stops. For a local preview, point `LESSON_VISUAL_SRC` in ignored `.env.parts` to the trusted draft’s absolute `visual/src` directory. Run `npm run start:parts` instead of `npm start`. This serves draft source and CSS read-only. The shared questions, models, assets and Three.js still come from the integration checkout. Restart and reload both windows after a draft revision.
+
+Use numeric `part: 2` on pipette stops. The default is Part 1. A different `control` value opts out of the pipette. Questions and reveals always opt out. On entry, `pipetteMode` or a stop id beginning with `forward-`, `reverse-` or `repeat-` selects that mode. Otherwise the prior mode persists. The plunger returns to rest on navigation.
+
+The stage passes the usual camera and freeze fields to `window.presentation.applyState(state)`. At pipette stops it adds this example payload under `state.pipette`.
+
+```json
+{ "mode": "forward", "plunger": 1, "volumeUL": 20.2, "indicator": "020", "tenths": ".2" }
+```
+
+The plunger values 0, 1 and 2 mean rest, first and second stop. The draft accepts camera movement. Claude still needs to bind the live fields to the animated instrument and its readout. The scripted animation currently controls those values. Private rehearsal with the stage closed affects the presenter only.
 
 ## Optional answering setup
 
@@ -34,15 +48,18 @@ The server sends only room traffic to the configured origin. The creation secret
 
 ## Automated results on 17 December 2026
 
-- `npm test` passed 29/29, including the visual question suite, all 38 stops, both navigation directions and 120 seconds of simulated teaching with zero unintended moves.
-- `npm run test:browser` passed with external requests blocked. Local music selection and playback used an in-memory silent WAV. Actual music and speech together still need room testing.
-- `npm run test:journey` exercised the 38-stop r187 scene in headless Chrome at a 1920 × 1080 viewport with a synthetic camera feed without hands and Vosk listening. Synthetic landmarks then drove rotation, pan, zoom, reset and navigation. A run before the Q-B5 update averaged 59.9 browser frames/s with adaptive resolution down to 1486 × 836. The tracking readout dipped to 1 fps at stop 35. The final isolated run at `905ced5` averaged 59.97 browser frames/s with 16.8 ms p95 frame time. Internal resolution fell to 1344 × 756. Tracking samples ranged from 9 to 19 fps, with 188 ms latency sampled at stop 35. The initial test hung after its checks. Both repeats exited cleanly after the test server cleanup change. These are browser timings. Confirm real camera tracking and physical display performance in the room.
-- `npm run test:rooms` exercised all 38 stops on PR #8 with the real local Worker, a mobile Chrome viewport and 11 HTTP clients. Every question recorded a 3/3/3/3 split. All 132 votes counted and 121 duplicate attempts were rejected. Rejoins restored saved answers. The tests checked HTTP and WebSocket responses, delayed reveals, no leaked figures or counts, zero-vote fallback, outages and closure. The latest local run took 137 ms from phone navigation to Joined and 58–223 ms from eleven concurrent HTTP submissions to the total appearing on the presenter. These local timings exclude the scan and mobile network.
-- macOS Vision decoded four QR screenshots. The Worker dry run passed. No cloud deployment or mobile-data trial has taken place.
+- `npm test` passed 35/35, including all shared question checks, simulated navigation, two minutes of teaching movement with zero unexpected moves, all 901 valid P200 settings, refusals and gesture release.
+- `npm run test:browser` passed with simulated devices and external requests blocked. `npm run test:speech` matched 120/120 synthetic Friday commands with local Vosk. Two minutes of mixed Cantonese and English without Friday caused zero executions. `npm run test:mic` sent synthetic speech through the browser microphone path. One next command moved exactly one stage. All three mode commands and both music commands worked in rehearsal with no stage change.
+- `npm run test:lesson` exercised the presenter panel, simulated plunger travel, buttons, keys, unit conversion and refusals. With Thomas’s local 775.407 s MP3 it rendered a loop boundary and checked gain, ducking, restoration and suspend/resume in muted Chrome. Listening on the venue speakers remains outstanding.
+- `npm run test:parts` passed with a 41-stop fixture. `node --env-file=.env.parts tests/parts.js` used the evolving draft read-only. It found 72 stops, entered Part 2 at 62, checked the real pipette camera matrix for rotation and zoom, verified instrument fields at the display API and reached stop 72. It does not certify live instrument animation.
+- `npm run test:journey` replayed synthetic landmarks through the 38-stop r187 scene with Vosk listening and a simulated camera feed without hands. Headless Chrome averaged 60.0 browser frames/s at 1920 × 1080 with 16.7 ms p95 frame time. Sampled tracking was 19–20 fps. Earlier runs showed adaptive resolution and slow frames near stop 35. Physical display and camera performance remain unverified.
+- `npm run test:rooms` used the real local Worker, one mobile Chrome viewport and eleven HTTP clients. All 11 questions recorded 3/3/3/3. All 132 votes counted once and 121 duplicates were rejected. Rejoins restored saved answers. Checks covered WebSocket and HTTP, answer privacy, delayed reveals, hands up during outages and closure. The same test passed on the 72-stop preview with `node --env-file=.env --env-file=.env.parts tests/rooms.js` after building the Worker. In the paired run, page navigation to joined took 839 ms on the 38-stop build and 58 ms on the preview. Eleven concurrent submissions to the presenter total took 43–56 ms and 43–50 ms respectively. These local timings exclude scanning and mobile network time.
+- Earlier local checks decoded four QR screenshots with macOS Vision and passed a Worker dry run. No cloud deployment or mobile-data trial has taken place.
 
 ## Thomas’s physical retest
 
 - [ ] Turn Wi-Fi off before launch. Cold-start both windows, camera and voice. Confirm labels and options on the audience display and zero presenter controls, counts or notes there.
-- [ ] Use the real extended display at venue resolution. Exercise all gestures, mid-flight reversal, the neutral lock, manual freeze/resume, all seven Friday commands with and without local background music, and backups. Check the hold and reveal at all eleven checkpoints. Record misses, lag, stutter and extra moves. Compare the private header’s stage fps and internal resolution with tracking fps under the camera. Both are included in Save log.
+- [ ] Use the real extended display at venue resolution. Exercise all gestures, mid-flight reversal, the neutral lock, manual freeze/resume, all twelve Friday commands with and without local background music, and backups. Check the hold and reveal at all eleven checkpoints. Record misses, lag, stutter and extra moves. Compare the private header’s stage fps and internal resolution with tracking fps under the camera. Both are included in Save log.
+- [ ] In rehearsal and then on the connected model, try each plunger depth, pinch release and tracking loss. Compare all modes and the split indicator with the presenter. Try 20.0, 20.2, 21.0, 100.0 and 200.0 µL and both range refusals. Listen for clicks and check lowered gain during questions.
 - [ ] Teach naturally for two minutes with Cantonese and English, walking and pointing with one hand. Require zero accidental navigation. Save the presenter log and note room distance and lighting.
 - [ ] With the approved preview online, scan from the back row on mobile data. Time scan to joined and tap to visible count. Reload a phone, try a duplicate, then interrupt Mac internet during a question. Continue by hands up, reconnect and verify the current question or reveal. Close the room.

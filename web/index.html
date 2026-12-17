@@ -13,13 +13,51 @@
       <section>
         <div class="preview" id="pad">
           <div class="row">
-            <span id="number">01</span> / <span id="total"></span> <output id="flight"></output>
+            <span id="part"></span><span id="number">01</span> / <span id="total"></span>
+            <output id="flight"></output>
           </div>
           <h2 id="current"></h2>
           <div id="nextStop"></div>
           <output id="transform"></output>
         </div>
-        <div class="poll">
+        <section id="pipette" class="poll" hidden>
+          <div class="row">
+            <h2>P200 · 20–200 µL</h2>
+            <output id="pMode"></output>
+          </div>
+          <div class="row" id="modes">
+            <button data-key="4">Forward · 4</button><button data-key="5">Reverse · 5</button
+            ><button data-key="6">Repeat · 6</button>
+          </div>
+          <div class="row" id="plunger">
+            <button data-key="0">Rest · 0</button><button data-key="1">First stop · 1</button
+            ><button data-key="2">Second stop · 2</button>
+            <output id="pDepth" aria-live="polite"></output>
+          </div>
+          <div class="row">
+            <output id="digits" aria-label="Whole microlitres"></output
+            ><output id="fraction" aria-label="Tenths"></output>
+            <output id="volumeReadout"></output>
+          </div>
+          <form class="row" id="dial" novalidate>
+            <button type="button" data-key="[">−0.2 · [</button>
+            <label
+              >µL <input type="number" min="20" max="200" step="0.2" id="volumeUL" required
+            /></label>
+            <button type="button" data-key="]">+0.2 · ]</button>
+            <button type="submit">Set</button>
+            <button type="button" data-key="7">20.0 · 7</button>
+            <button type="button" data-key="8">100.0 · 8</button>
+            <button type="button" data-key="9">200.0 · 9</button>
+          </form>
+          <output id="volumeError" role="alert"></output>
+          <div>1 mL = 1,000 µL · 200 µL = 0.2 mL</div>
+          <p>
+            Open left palm. Lower the right pinch one palm-width for first stop, two for second. Release
+            to rest.
+          </p>
+        </section>
+        <div id="audiencePoll" class="poll">
           <div class="row">
             <h2>Audience</h2>
             <output id="roomStatus"></output><button id="room" hidden>Open room</button>
@@ -50,10 +88,11 @@
             at the base for 0.65 s. Relax both hands in view after reset.
           </p>
           <p>
-            Say “Friday” followed by next stage, previous stage, zoom in, zoom out, reset view, freeze or
-            resume in one utterance.
+            Say “Friday” followed by next stage, previous stage, zoom in, zoom out, reset view, freeze,
+            resume, music on or music off. For P200 use forward mode, reverse mode or repeat mode.
           </p>
         </details>
+        <button id="practice">Rehearse P200 controls</button>
         <textarea
           aria-label="Presenter notes"
           placeholder="Presenter notes · private to this window"
@@ -94,11 +133,18 @@
           <button id="voice">Start voice</button>
         </div>
         <output id="speech">Voice off</output>
+        <div class="row">
+          <button id="musicToggle" data-key="m"></button><output id="musicStatus"></output>
+        </div>
+        <div class="musicLevel">
+          <label for="musicVolume">Volume</label>
+          <input id="musicVolume" type="range" min="0" max="100" step="1" value="20" />
+          <output id="musicPercent"></output>
+        </div>
         <details>
-          <summary>Background music</summary>
-          <label>Local audio file <input id="musicFile" type="file" accept="audio/*" /></label>
-          <audio id="music" controls loop hidden></audio>
-          <output id="musicStatus"></output>
+          <summary>Choose local music</summary>
+          <input id="musicFile" type="file" accept="audio/*" aria-label="Local music file" />
+          <p>Friday, music on or music off. Use comma and period to adjust volume.</p>
         </details>
         <div class="row"><output id="counts">0 events</output><button id="export">Save log</button></div>
       </aside>

@@ -22,13 +22,15 @@ Updated 17 December 2026
   - **Stage-advance fix (merged in PR #6).** One input moves exactly one stop and holds there. Thomas retested and confirmed it.
 
 - **Integration.** PR #7 remains the 21-stop baseline on main. The unmerged follow-up `integration/journey-rooms-38` is based on PR #8 at `905ced5`. All 38 stops now use the same controls. The visual owns every card and figure. The presenter adds a QR invitation, shows vote counts privately and supports optional local background music. No audio is included.
-- **Local checks.** The root suite passes 29/29. In the local Worker test, 12 simulated students cast 132 votes across 11 questions. All 121 duplicate submissions were rejected. Reconnects, hands-up reveals and answer privacy passed. See `INTEGRATION.md` for timing and limitations. The cloud room has not been deployed.
+- **Two-part controls.** The stop cap follows the scene list. The read-only preview found 61 Part 1 and 11 Part 2 stops. Pipette rotation and zoom work on the draft camera. Thomas approved the open-left-palm and descending-right-pinch gesture. Mode, plunger and P200 volume reach the stage API. Claude’s draft still uses scripted instrument values. The presenter supports private rehearsal, a separate tenths display, a decimal readout and range refusal.
+- **Local checks.** Root tests passed 35/35. Local Vosk recognised 120/120 synthetic commands with no false triggers in two minutes of mixed teaching speech. The local MP3 loop, fades and ducking passed muted browser checks. On both the 38-stop build and the 72-stop preview, the Worker counted 132 votes from 12 simulated students across 11 questions and rejected all 121 duplicates per run. Rejoins, hands-up fallback and reveal privacy passed. See `INTEGRATION.md` for limits and timing. The cloud room has not been deployed.
 
 ## Next actions
 
-1. Thomas retests the integrated branch on extended displays. Check each question and reveal, real gestures and Friday commands with music, a physical Wi-Fi-off cold start and two minutes of natural teaching. Record accidental moves, tracking rate and any visible stutter. Pay particular attention to stops 35–36 where the simulated feed showed a slow frame and reduced tracking rate.
-2. After cloud deployment approval, verify QR scanning and response times on mobile data, interrupt connectivity and check recovery.
-3. Keep both the integration branch and PR #8 unmerged until Thomas retests and approves.
+1. Claude connects the live `state.pipette` values documented in `INTEGRATION.md` to the instrument animation. Repeat the read-only preview checks against that revision.
+2. Thomas retests on extended displays. Check the P200 controls, questions, reveals, real gestures, Friday commands with music, physical Wi-Fi-off cold start and two minutes of natural teaching. Record accidental moves, tracking rate and any stutter, especially near stops 35–36.
+3. After cloud deployment approval, verify QR scanning and response times on mobile data, interrupt connectivity and check recovery.
+4. Keep the integration branch and PR #8 unmerged until Thomas retests and approves.
 
 ## Phase 1 evidence
 
@@ -53,7 +55,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
-- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The 38-stop question version is not yet measured (its only run was on battery, capped at 30 fps); re-run on mains power.
+- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The latest integrated 38-stop run averaged 60.0 browser frames/s in headless Chrome with simulated devices. Confirm on the physical setup.
 - **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
   - **The cause.**
     - A held key auto-repeats.

@@ -24,6 +24,8 @@ function say(text, voice = 'Samantha', rate = 175) {
   ])
 }
 const lesson = [
+  ['先睇下個畫面，淨係講英文都唔會轉模式。', 'forward mode, reverse mode, repeat mode'],
+  ['試下邊講邊播背景音樂。', 'music on, music off'],
   ['大家諗下，當我哋吸一啖氣，氧氣點樣去到身體每個細胞？', 'next stage'],
   ['我哋而家睇紅血球，如果你想睇清楚入面嘅結構，可以用', 'zoom in'],
   ['再退後少少，睇返成條血管同埋紅血球嘅大小。', 'zoom out'],

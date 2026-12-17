@@ -1,4 +1,4 @@
-import { stops, label } from '../web/journey.js'
+import { stops as baseline, buildStops, label } from '../web/journey.js'
 import { byCode, studentView, revealView } from '../visual/content/questions.mjs'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
@@ -9,6 +9,10 @@ import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 
+const stops = process.env.LESSON_VISUAL_SRC
+  ? buildStops((await import(resolve(process.env.LESSON_VISUAL_SRC, 'story.js'))).STOPS)
+  : baseline
+console.log('Room test with', stops.length, 'stops')
 const repo = resolve(process.env.ITP_REPO ?? '../interactive-teaching-platform')
 const require = createRequire(repo + '/package.json')
 process.env.WRANGLER_SEND_METRICS = 'false'
@@ -47,6 +51,7 @@ try {
     context.on('page', (page) => page.on('pageerror', (e) => errors.push(e.message)))
   presenter.on('pageerror', (e) => errors.push(e.message))
   await presenter.goto(origin)
+  assert.equal(Number(await presenter.textContent('#total')), stops.length)
   await presenter.click('#room')
   await presenter.waitForFunction(() =>
     document.querySelector('#roomStatus').textContent.includes('0 joined'),
@@ -76,6 +81,7 @@ try {
     '/visual/content/questions.json',
     '/rooms/lesson.json',
     '/room/lesson.js',
+    '/api/music',
   ]) {
     const res = await fetch(url + file)
     assert.equal(res.status, 404, file)

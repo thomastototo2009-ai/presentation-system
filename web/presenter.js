@@ -1,5 +1,7 @@
-import { current, projection } from './journey.js'
-import './music.js'
+import { Plunger } from './pipette.js'
+import { pipettePanel } from './panel.js'
+import { current, projection, usesPipette } from './journey.js'
+import { Music } from './music.js'
 import { answering } from './room.js'
 import { initial, apply, keys, last } from './controls.js'
 import { Gestures } from './gestures.js'
@@ -12,6 +14,11 @@ const pad = el('pad')
 const id = crypto.randomUUID()
 const channel = new BroadcastChannel('stage-' + id)
 const gestures = new Gestures()
+const music = new Music()
+const plunger = new Plunger()
+const panel = pipettePanel(dispatch)
+const enabled = () => state.rehearsal || usesPipette(current(state.stage))
+let saved
 const events = []
 const voiceDetections = []
 const frames = []
@@ -26,7 +33,7 @@ let flight = 0,
   link = null,
   roomOpen = false
 function publish() {
-  channel.postMessage({ state: projection(state), link, roomOpen })
+  if (!state.rehearsal) channel.postMessage({ state: projection(state), link, roomOpen })
 }
 const moveRoom = answering((url, open) => {
   if (link === url && roomOpen === open) return
@@ -37,8 +44,17 @@ const moveRoom = answering((url, open) => {
 el('total').textContent = last
 function render() {
   const stop = current(state.stage)
+  music.scene(!!state.rehearsal || stop.musicDuck)
+  panel.draw(enabled(), state.pipette, !!flight || state.frozen)
+  el('practice').hidden = !!alive || usesPipette(stop)
+  el('practice').textContent = state.rehearsal ? 'End P200 rehearsal' : 'Rehearse P200 controls'
+  el('launch').disabled = !!state.rehearsal
+  for (const control of document.querySelectorAll('[data-key="n"],[data-key="p"]'))
+    control.disabled = !!state.rehearsal
+  el('audiencePoll').hidden = !!state.rehearsal
   el('number').textContent = String(state.stage).padStart(2, '0')
   el('current').textContent = stop.question ?? stop.name
+  el('part').textContent = state.rehearsal ? 'Rehearsal' : 'Part ' + stop.part
   el('nextStop').textContent = current(state.stage + 1)
     ? 'Next  ·  ' + current(state.stage + 1).name
     : 'End of journey'
@@ -49,6 +65,11 @@ function render() {
       : stop.reveal
         ? 'Answer · view held'
         : ''
+  if (state.rehearsal) {
+    el('current').textContent = 'P200 · Presenter rehearsal'
+    el('nextStop').textContent = 'Lesson paused · controls only'
+    el('flight').textContent = ''
+  }
   el('transform').textContent =
     'Zoom ' +
     Math.round(state.scale * 100) +
@@ -58,15 +79,44 @@ function render() {
     [state.x, state.y].map((v) => Math.round(v * 100) + '%').join('  ')
 }
 render()
+function practice() {
+  if (saved) {
+    state = saved
+    saved = undefined
+  } else {
+    if (alive || flight) return
+    saved = state
+    state = { ...initial, rehearsal: true }
+  }
+  pointer = null
+  gestures.cancel()
+  gestures.locked = false
+  plunger.clear()
+  el('mode').textContent = state.frozen ? 'Frozen' : 'Live'
+  el('mode').classList.toggle('frozen', state.frozen)
+  render()
+  publish()
+}
+el('practice').onclick = practice
 function dispatch(source, action) {
+  if (action[0] === 'music') return music.set(action[1])
+  if (action[0] === 'gain') return music.adjust(action[1])
+  if (['plunger', 'mode', 'volume', 'adjust'].includes(action[0])) {
+    if (!enabled() || flight || state.frozen || !panel.validate(state.pipette, action)) return
+    if (action[0] === 'mode' || (action[0] === 'plunger' && source !== 'Gesture')) plunger.clear()
+  }
   const direction = action[0] === 'next' ? 1 : action[0] === 'previous' ? -1 : 0
   if (direction && direction === flight) return
-  if ((current(state.stage).poll || flight) && ['rotate', 'pan', 'zoom', 'reset'].includes(action[0]))
+  if (
+    ((!state.rehearsal && current(state.stage).poll) || flight) &&
+    ['rotate', 'pan', 'zoom', 'reset'].includes(action[0])
+  )
     return
   const next = apply(state, action)
   if (next === state) return
   if (['next', 'previous', 'reset', 'freeze', 'resume'].includes(action[0])) {
     gestures.cancel()
+    if (action[0] !== 'reset') plunger.clear()
     el('gesture').textContent = next.frozen ? 'Paused' : gestures.status
     pointer = null
   }
@@ -88,7 +138,8 @@ function dispatch(source, action) {
 function key(k, repeat = false, source = 'Keyboard') {
   const action = Object.hasOwn(keys, k) ? keys[k] : keys[k.toLowerCase()]
   if (!Array.isArray(action)) return
-  if (!repeat || ['pan', 'rotate', 'zoom'].includes(action[0])) dispatch(source, action)
+  if (!repeat || ['pan', 'rotate', 'zoom', 'gain', 'adjust'].includes(action[0]))
+    dispatch(source, action)
   return true
 }
 document.addEventListener('keydown', (e) => {
@@ -135,6 +186,7 @@ el('launch').onclick = () => {
   el('link').textContent = win ? 'Connecting…' : 'Allow pop-ups'
 }
 channel.onmessage = ({ data }) => {
+  if ((data.alive || data.ready) && state.rehearsal) practice()
   if (data.ready) publish()
   if (data.render) {
     const { fps, width, height } = data.render
@@ -149,6 +201,7 @@ channel.onmessage = ({ data }) => {
   if (data.failed) el('link').textContent = 'Stage failed · reopen'
   if (data.alive || data.ready) {
     alive = performance.now()
+    el('practice').hidden = true
     el('link').textContent = 'Stage connected'
   }
   if (data.key) key(data.key, data.repeat)
@@ -173,7 +226,11 @@ const stopCamera = camera({
       frames.push({ ms: Math.round(time), pose: input.kind, tracking: el('tracking').textContent })
       lastSample = time
     }
+    const canPress = enabled() && !state.frozen && !flight && !gestures.locked
+    const depth = plunger.step(canPress ? input : { kind: 'lost' }, time)
+    if (depth) dispatch('Gesture', depth)
     const action = !state.frozen && gestures.step(input, time)
+    if (canPress && input.kind === 'plunger') gestures.status = 'P200 · ' + el('pDepth').textContent
     if (action) dispatch('Gesture', action)
     indicators(input, gestures, time, state.frozen)
     // Capture failed attempts too. Never retain images or raw landmark coordinates.

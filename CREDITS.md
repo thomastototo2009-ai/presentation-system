@@ -4,6 +4,7 @@ The integrated renderer uses the existing [visual asset register](visual/CREDITS
 
 | Component | Source | Licence |
 | --- | --- | --- |
+| Optional local music | Thomas supplied “Interstellar Main Theme – Extra Extended” attributed to Hans Zimmer in the filename | No redistribution licence supplied. The track stays outside the repository and room. |
 | Three.js r187 and add-ons | [Existing vendored build](visual/vendor/three/) | [MIT](visual/vendor/three/LICENSE) |
 | qrcode-generator 1.4.4 by Kazuhiko Arase | [npm package](https://www.npmjs.com/package/qrcode-generator/v/1.4.4) | MIT, notice in qrcode.js |
 | Polling Worker and lesson contracts | Thomas’s private interactive-teaching-platform, feat/engineering at d72b58c, apps/worker and packages/contracts | Private project source. No public licence identified. Supplied separately by the owner and excluded from Git here. |

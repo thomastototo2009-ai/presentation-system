@@ -1,4 +1,11 @@
+import { stops, usesPipette } from './journey.js'
+import { p200, changePipette } from './pipette.js'
 export const commands = {
+  'forward mode': ['mode', 'forward'],
+  'reverse mode': ['mode', 'reverse'],
+  'repeat mode': ['mode', 'repeat'],
+  'music on': ['music', true],
+  'music off': ['music', false],
   'next stage': ['next'],
   'previous stage': ['previous'],
   'zoom in': ['zoom', 1.2],
@@ -27,6 +34,22 @@ export function speech({ text, result }) {
 }
 
 export const keys = {
+  0: ['plunger', 0],
+  1: ['plunger', 1],
+  2: ['plunger', 2],
+  4: commands['forward mode'],
+  5: commands['reverse mode'],
+  6: commands['repeat mode'],
+  7: ['volume', 20],
+  8: ['volume', 100],
+  9: ['volume', 200],
+  '[': ['adjust', -1],
+  ']': ['adjust', 1],
+  i: commands['music on'],
+  o: commands['music off'],
+  m: ['music'],
+  ',': ['gain', -5],
+  '.': ['gain', 5],
   ArrowLeft: ['rotate', -0.12, 0],
   ArrowRight: ['rotate', 0.12, 0],
   ArrowUp: ['rotate', 0, -0.12],
@@ -46,22 +69,36 @@ export const keys = {
   f: ['freeze'],
   u: ['resume'],
 }
-export const last = 38
+export const last = stops.length
 const home = { yaw: 0, pitch: 0, x: 0, y: 0, scale: 1 }
-export const initial = { ...home, stage: 1, frozen: false }
+export const initial = { ...home, stage: 1, frozen: false, pipette: p200 }
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
-export function apply(state, [action, a, b]) {
+export function apply(state, [action, a, b], lesson = stops) {
   if (action === 'resume') return { ...state, frozen: false }
   if (state.frozen) return state
   switch (action) {
+    case 'mode':
+    case 'plunger':
+    case 'volume':
+    case 'adjust': {
+      const stop = lesson[state.stage - 1]
+      if (!state.rehearsal && !usesPipette(stop)) return state
+      const pipette = changePipette(state.pipette, [action, a])
+      return pipette === state.pipette ? state : { ...state, pipette }
+    }
     case 'freeze':
-      return { ...state, frozen: true }
+      return { ...state, frozen: true, pipette: { ...state.pipette, plunger: 0 } }
     case 'reset':
       return { ...state, ...home }
     case 'previous':
     case 'next': {
       const stage = state.stage + (action === 'next' ? 1 : -1)
-      return stage < 1 || stage > last ? state : { ...state, ...home, stage }
+      if (state.rehearsal || stage < 1 || stage > lesson.length) return state
+      let pipette = { ...state.pipette, plunger: 0 }
+      const stop = lesson[stage - 1]
+      if (usesPipette(stop) && stop.pipetteMode)
+        pipette = changePipette(pipette, ['mode', stop.pipetteMode])
+      return { ...state, ...home, stage, pipette }
     }
     case 'zoom':
       return { ...state, scale: clamp(state.scale * a, 0.45, 3) }

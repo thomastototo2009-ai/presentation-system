@@ -52,6 +52,7 @@ export function hand(points, aspect) {
   if (pointing && Math.abs(angle) >= 145) direction = 'down'
   return {
     scale,
+    width: distance(p[5], p[17]),
     fist,
     pinch,
     open,
@@ -119,6 +120,8 @@ export function pose(
   if (a.direction && a.direction === b.direction && distance(a.wrist, b.wrist) > 0.6 * s)
     return { kind: a.direction }
   if (!l || !r) return { kind: 'lost' }
+  if (l.open && r.pinch && r.width >= 0.3 * r.scale)
+    return { kind: 'plunger', y: r.grip.y, width: r.width }
   if (l.fist && r.pinch) return { kind: 'rotate', point: r.grip }
   if (l.fist && r.open) return { kind: 'pan', point: r.palm }
   const span = distance(l.grip, r.grip)

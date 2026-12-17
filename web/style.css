@@ -221,7 +221,52 @@ details {
   color: #b4c6db;
 }
 
-#musicFile, #music {
+#musicFile {
   width: 100%;
   margin-top: 8px;
+}
+
+.musicLevel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  gap: 10px;
+  align-items: center;
+}
+.musicLevel input {
+  width: 100%;
+  accent-color: #83f3dc;
+}
+
+#pipette button[aria-pressed='true'] {
+  color: #0b2022;
+  background: #83f3dc;
+}
+#digits,
+#fraction {
+  font:
+    600 32px/1.1 ui-monospace,
+    monospace;
+  color: white;
+  background: #233952;
+  border-radius: 6px;
+  padding: 6px 10px;
+  margin: 0;
+}
+#fraction {
+  color: #83f3dc;
+}
+#volumeReadout {
+  font-size: 19px;
+  color: white;
+}
+#volumeUL {
+  font: inherit;
+  width: 7ch;
+  padding: 6px;
+}
+#volumeError {
+  color: #ffba85;
+}
+#practice {
+  margin-bottom: 10px;
 }

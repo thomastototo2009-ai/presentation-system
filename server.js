@@ -1,9 +1,8 @@
 import { roomProxy } from './room/proxy.js'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import http from 'node:http'
-import { createReadStream, existsSync, statSync } from 'node:fs'
-import { extname } from 'node:path'
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
+import { extname, resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -33,6 +32,11 @@ export function start(
   room = { url: process.env.ROOM_URL, secret: process.env.ROOM_SECRET },
 ) {
   const proxy = roomProxy(room)
+  // Optional read-only scene preview. Questions, vendor modules and assets stay
+  // on this branch, exactly as they do in the room build.
+  const preview = process.env.LESSON_VISUAL_SRC && resolve(process.env.LESSON_VISUAL_SRC)
+  if (preview && !['main.js', 'story.js', 'stage.css'].every((f) => existsSync(join(preview, f))))
+    throw Error('Invalid LESSON_VISUAL_SRC')
   const map = readFileSync(root + 'web/stage.html', 'utf8').match(
     /<script type="importmap">([^<]+)<\/script>/,
   )[1]
@@ -53,12 +57,44 @@ export function start(
     .createServer((req, res) => {
       const reject = () => res.writeHead(404).end()
       if (req.headers.host !== '127.0.0.1:' + req.socket.localPort) return reject()
+      // The presenter can request only the configured local track. No filename in the URL.
+      if (req.url === '/api/music') {
+        const file = process.env.BGM_FILE
+        if (
+          req.method !== 'GET' ||
+          req.headers['x-presenter'] !== 'music' ||
+          req.headers['sec-fetch-site'] !== 'same-origin' ||
+          !file ||
+          !/\.mp3$/i.test(file)
+        )
+          return reject()
+        let stat
+        try {
+          stat = statSync(file)
+        } catch {
+          // Missing tracks or denied access to Downloads must not stop the lesson.
+          return reject()
+        }
+        if (!stat.isFile()) return reject()
+        res.writeHead(200, {
+          'Content-Type': 'audio/mpeg',
+          'Content-Length': stat.size,
+          'Cache-Control': 'no-store',
+          'Cross-Origin-Resource-Policy': 'same-origin',
+        })
+        return createReadStream(file)
+          .on('error', () => res.destroy())
+          .pipe(res)
+      }
       if (req.url.startsWith('/api/')) return proxy(req, res)
       if (req.method !== 'GET') return reject()
       const url = req.url.split('?')[0]
       const prefix = Object.keys(mounts).find((p) => url.startsWith(p))
       if (!prefix || !/^\/[a-zA-Z0-9_./-]*$/.test(url) || url.includes('..')) return reject()
-      const file = root + mounts[prefix] + (url.slice(prefix.length) || 'index.html')
+      const external = preview && /^\/visual\/src\/[a-zA-Z0-9_-]+\.(js|css|mjs)$/.test(url)
+      const file = external
+        ? join(preview, url.slice('/visual/src/'.length))
+        : root + mounts[prefix] + (url.slice(prefix.length) || 'index.html')
       const type = mime[extname(file)]
       const stat = statSync(file, { throwIfNoEntry: false })
       if (!type || !stat?.isFile()) return reject()
