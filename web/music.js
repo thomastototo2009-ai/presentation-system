@@ -90,7 +90,7 @@ export class Music {
     if (this.file) bytes = await this.file.arrayBuffer()
     else {
       const response = await fetch('/api/music', { headers: { 'X-Presenter': 'music' } })
-      if (!response.ok) throw Error('Choose a local audio file')
+      if (response.status !== 200) throw Error('Choose a local audio file')
       bytes = await response.arrayBuffer()
     }
     if (ctx !== this.ctx) return
@@ -133,7 +133,7 @@ export class Music {
       if (ctx !== this.ctx) return
       this.stop()
       this.draw()
-      this.status.textContent = 'Cannot play music · choose a local audio file'
+      this.status.textContent = 'Music off · choose a local audio file'
     }
   }
 }

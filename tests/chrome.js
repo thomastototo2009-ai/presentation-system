@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { start } from '../server.js'
 
-export async function local(test, args = []) {
+export async function local(test, args = [], { builtInCamera = false } = {}) {
   const server = start(0)
   await once(server, 'listening')
   let browser
@@ -11,10 +11,11 @@ export async function local(test, args = []) {
     const origin = 'http://127.0.0.1:' + server.address().port
     browser = await chromium.launch({
       channel: 'chrome',
-      headless: true,
+      headless: !builtInCamera,
       args: [
-        '--use-fake-device-for-media-stream',
-        '--use-fake-ui-for-media-stream',
+        ...(builtInCamera
+          ? []
+          : ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream']),
         '--disable-background-timer-throttling',
         '--use-angle=metal',
         '--enable-gpu',
@@ -45,6 +46,7 @@ export async function local(test, args = []) {
         if (['warning', 'error'].includes(msg.type())) console.log(msg.text().slice(0, 250))
       })
     })
+    if (builtInCamera) await context.grantPermissions(['camera'], { origin })
     const page = await context.newPage()
     await page.goto(origin)
     await test(page)

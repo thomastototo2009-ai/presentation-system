@@ -4,7 +4,6 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env.room --env-file-if-exists=.env.music server.js",
-    "start:parts": "node --env-file-if-exists=.env.music --env-file=.env.parts --env-file-if-exists=.env.room server.js",
     "models": "sh scripts/models.sh",
     "test": "node --test tests/*.test.js visual/content/questions.test.mjs",
     "test:parts": "node tests/parts.js",

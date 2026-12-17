@@ -2,7 +2,7 @@ import { roomProxy } from './room/proxy.js'
 import { createHash } from 'node:crypto'
 import http from 'node:http'
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs'
-import { extname, resolve, join } from 'node:path'
+import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -32,11 +32,6 @@ export function start(
   room = { url: process.env.ROOM_URL, secret: process.env.ROOM_SECRET },
 ) {
   const proxy = roomProxy(room)
-  // Optional read-only scene preview. Questions, vendor modules and assets stay
-  // on this branch, exactly as they do in the room build.
-  const preview = process.env.LESSON_VISUAL_SRC && resolve(process.env.LESSON_VISUAL_SRC)
-  if (preview && !['main.js', 'story.js', 'stage.css'].every((f) => existsSync(join(preview, f))))
-    throw Error('Invalid LESSON_VISUAL_SRC')
   const map = readFileSync(root + 'web/stage.html', 'utf8').match(
     /<script type="importmap">([^<]+)<\/script>/,
   )[1]
@@ -63,19 +58,19 @@ export function start(
         if (
           req.method !== 'GET' ||
           req.headers['x-presenter'] !== 'music' ||
-          req.headers['sec-fetch-site'] !== 'same-origin' ||
-          !file ||
-          !/\.mp3$/i.test(file)
+          req.headers['sec-fetch-site'] !== 'same-origin'
         )
           return reject()
+        const unavailable = () => res.writeHead(204, { 'Cache-Control': 'no-store' }).end()
+        if (!file || !/\.mp3$/i.test(file)) return unavailable()
         let stat
         try {
           stat = statSync(file)
         } catch {
           // Missing tracks or denied access to Downloads must not stop the lesson.
-          return reject()
+          return unavailable()
         }
-        if (!stat.isFile()) return reject()
+        if (!stat.isFile()) return unavailable()
         res.writeHead(200, {
           'Content-Type': 'audio/mpeg',
           'Content-Length': stat.size,
@@ -91,10 +86,7 @@ export function start(
       const url = req.url.split('?')[0]
       const prefix = Object.keys(mounts).find((p) => url.startsWith(p))
       if (!prefix || !/^\/[a-zA-Z0-9_./-]*$/.test(url) || url.includes('..')) return reject()
-      const external = preview && /^\/visual\/src\/[a-zA-Z0-9_-]+\.(js|css|mjs)$/.test(url)
-      const file = external
-        ? join(preview, url.slice('/visual/src/'.length))
-        : root + mounts[prefix] + (url.slice(prefix.length) || 'index.html')
+      const file = root + mounts[prefix] + (url.slice(prefix.length) || 'index.html')
       const type = mime[extname(file)]
       const stat = statSync(file, { throwIfNoEntry: false })
       if (!type || !stat?.isFile()) return reject()

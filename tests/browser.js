@@ -5,6 +5,14 @@ import { local } from './chrome.js'
 
 await local(async (p) => {
   const text = (id) => p.textContent('#' + id)
+  // No configured track must be harmless, including for a music-on request.
+  await p.click('#musicToggle')
+  await p.getByText('Music off · choose a local audio file', { exact: true }).waitFor()
+  assert.equal(await p.getAttribute('#musicToggle', 'aria-pressed'), 'false')
+  await p.keyboard.press('n')
+  assert.equal(await text('number'), '02')
+  await p.keyboard.press('p')
+  assert.equal(await text('number'), '01')
   // Exercise presenter audio with an in-memory silent WAV. No media fixture on disk.
   const wav = Buffer.alloc(8044)
   wav.write('RIFF')

@@ -76,6 +76,10 @@ function render() {
       : stop.reveal
         ? 'Answer · view held'
         : ''
+  const next = current(state.stage + 1)
+  if (next && next.part !== stop.part) {
+    el('nextStop').textContent = 'Break · Next starts Part ' + next.part + ' · ' + next.name
+  }
   if (state.rehearsal) {
     el('current').textContent = 'P200 · Presenter rehearsal'
     el('nextStop').textContent = 'Lesson paused · controls only'

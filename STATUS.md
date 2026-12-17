@@ -10,8 +10,7 @@ Updated 17 December 2026
   - Point both index fingers **down** and hold for 500 ms for **next**; point both **up** and hold for 500 ms for **previous**.
   - In the room test, all gestures were detected.
   - To reset between gestures, Thomas opens both hands until the status shows **Idle**.
-- **Phase 2 full journey approved and merged.** Thomas approved the visual direction (PR #2) and then the full 21-stop journey, which was merged into `main` through [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6).
-- **The approved question set is built, awaiting Thomas's retest.** It is on branch `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)), unmerged. PR #8 introduced the 38-stop version before the two-part expansion.
+- **Visual history.** Thomas approved the original direction and the earlier 21-stop journey on main. PR #8 added the question checkpoints. PR #9 extended that version into the two-part lesson. Both are integrated only on `integration/journey-rooms-38`.
   - Thomas approved all 11 questions (Q-A1 to Q-A5, Q-B1 to Q-B6). Every one is multiple choice: the picture freezes, the card shows options A–D, and **next** reveals the correct option and its reveal line.
   - **One shared file is the single source of truth:** `visual/content/questions.json`, read through `visual/content/questions.mjs`. Phones get `studentView` (no key); `revealView` is released only at the reveal stop.
   - Two fixes from Thomas's first review: Q-B5's phone text no longer carries a stage direction, and the DNA stop now labels the pink core "Histone proteins" and points "DNA wrapped around" at the DNA.
@@ -19,12 +18,13 @@ Updated 17 December 2026
   - A scene shows transcription factors binding the real HBB promoter boxes (Q-B2).
   - Q-B1 to Q-B6 are adapted from HHMI BioInteractive (CC BY-NC-SA 4.0, recorded in [visual/CREDITS.md](visual/CREDITS.md)).
   - Review: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#questions-approved-set-for-retest).
-  - **Stage-advance fix (merged in PR #6).** One input moves exactly one stop and holds there. Thomas retested and confirmed it.
-
 - **Two-part integration.** The integration branch includes PR #8 and PR #9. Main remains unchanged. The default journey follows all 72 stops in the scene list. The final Part 1 stop holds for the break. One advance enters the first Part 2 stop.
 - **Approved visuals.** Thomas approved one lesson with a break, the repeater-style demonstration, 30% reverse residue and a red tenths window. Claude’s visual files remain unchanged.
 - **Live P200.** The scene consumes the presenter’s mode, plunger and volume in `applyState`. The controls include the approved open left palm with a descending right pinch, Friday modes, keyboard and mouse. Whole microlitres and tenths have separate windows.
 - **Cloud room live.** Thomas approved deployment on 17 December 2026. The Worker, Durable Object and student page are live. The Mac integration presenter is configured through ignored local settings. A real QR scan and answer over Thomas’s phone hotspot reached the presenter. Final counts appeared on the stage only at reveal. Closing removed the room. The public code-entry test verified host permissions, duplicate rejection, reload recovery and the phone reveal. A second physical test measured 1.75 s from opening the link to joining and about 0.35 s from tapping an answer to the presenter update. Thomas confirmed the Mac used a separate internet connection, the phone used cellular data with Wi-Fi off, and the phone showed C and the explanation. See `INTEGRATION.md` for timing and test conditions.
+- **Integration checks.** Root tests passed 36/36. The renderer produced 142 single arrivals for 142 adjacent inputs and held the break for a simulated hour. The 12-student run counted 132 answers and rejected 121 duplicates. Synthetic Friday commands passed 120/120. Separate two-minute mixed-language speech and hand simulations caused zero unintended commands or navigation. The local track, ducking and missing-file fallback passed in Chrome.
+- **Performance.** The isolated MacBook Air camera run averaged 59.90 fps with a fixed 1920 × 1080 stage. Nine frame intervals exceeded 33 ms. Tracking sampled a median 17 fps, with a stale result at 58 and low readings at 69 and 72. The simulated-camera run at the same resolution averaged 59.48 fps with seven stale readings at arrivals. Neither run sustained 60 fps throughout.
+- **Room acceptance pending.** Thomas has not yet accepted the integrated build in the room. The earlier live phone timings above predate this build. See `INTEGRATION.md` for the current test conditions.
 
 ## Next actions
 
@@ -32,7 +32,7 @@ Updated 17 December 2026
 2. Check the QR from the back row on several phones, including reconnect and hands-up fallback.
 3. Leave main unchanged. Thomas owns the merge after the physical retest.
 
-## Phase 1 evidence
+## Earlier Phase 1 evidence
 
 Thomas replaced stage navigation after occlusion caused repeated room failures. The presenter now shows separate down and up counts, elapsed hold time and neutral lockout. The Friday commands and keyboard controls remain available. See the [test report](PHASE1.md) and [credits](CREDITS.md).
 
@@ -44,9 +44,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
 
 ## Phase 2 handoff
 
-- **38 stops** on the questions branch, listed in [visual/README.md](visual/README.md#the-38-stops): 16 scene stops and 11 questions, each a question stop followed by its reveal stop.
-  
-  At every question the picture freezes and the card shows options A–D; the next advance reveals the answer.
+- The stage uses the visual’s vendored Three.js r187. The presenter, display and room checks follow the checked-in scene list. The 11 questions and their reveals occupy 22 stops. Each question holds the model still until the presenter advances.
 - **Asset licences** are recorded beside each asset:
   - PDB 2DN1 and 1BNA: CC0;
   - BodyParts3D 4.0: CC BY 4.0, **attribution required on the credits slide**;
@@ -55,29 +53,8 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
-- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). Re-measured on mains power on 17 December at 4K adaptive: the 72-stop two-part version held 59.3–60.3 fps on every stop and transition (worst p95 18.3 ms; resolution steps down to 0.70, 1791×1007), including 60.0–60.1 fps at the Part 2 stops with live pipette state streaming in; the 38-stop version of PR #8 held 58.9–60.2 fps (worst p95 18.1 ms).
-- **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
-  - **The cause.**
-    - A held key auto-repeats.
-    - Every press during a 4–8 s fly-to also counted, and moved the target one stop further each time.
-    - Together these chained the journey on to the end.
-  - **Now:**
-    - a fly-to only ever covers one leg, between two adjacent stops, and then holds indefinitely;
-    - auto-repeat keydowns are ignored;
-    - extra presses in the same direction during a fly-to are ignored, not queued;
-    - only an explicit opposite input interrupts a fly-to, returning to the stop it left;
-    - an `applyState` stage change animates only the leg to that stage, and re-sent identical states never move anything;
-    - a jump of several stages, such as Home, End or a non-adjacent stage, cuts to the neighbouring stop and flies only the last leg.
-  - **The test** is `npm run test:advance`. It covers the following, and all pass:
-    - next once per stop, with a 10 s hold each, then previous all the way back: 1 → 21 on the merged journey, and 1 → 38 with the questions (74 of 74);
-    - a held key;
-    - three quick presses;
-    - a mid-flight reversal;
-    - single `applyState` stage changes, each with a 10 s hold: 40 on the merged journey, 74 with the questions;
-    - an `applyState` jump.
-- **Integration.**
-  - The page exposes `window.presentation.applyState({stage, yaw, pitch, scale, x, y, frozen})` for every stage.
-  - The integrated stage uses the visual’s vendored Three.js r187. The control fixture’s r180 dependency was removed.
+- **Stage advance.** The presenter owns keyboard, Friday and gesture navigation. A held key or a repeated same-direction input during a flight cannot queue another stop. Reversing returns to the departure stop. The stage holds until the next input. The presenter adds a private break cue at the end of Part 1.
+- **Display contract.** The stage consumes `stage`, `yaw`, `pitch`, `scale`, `x`, `y` and `frozen` via `applyState`. The live P200 also receives `pipette.mode`, `plunger`, `volumeUL`, `indicator` and `tenths`. The visual derives its display digits from the volume. See `INTEGRATION.md` for the payload and room checklist.
 
 ## Parallel work
 
