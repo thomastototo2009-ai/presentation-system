@@ -13,21 +13,24 @@ export function createLabels(root, svg) {
     return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, behind: v.z > 1 };
   }
 
+  const classOf = (spec) => spec.kind === 'title' ? 'title' : spec.kind === 'question' ? 'question' : spec.kind === 'choice' ? 'choice' + (spec.long ? ' long' : '') + (spec.wide ? ' wide' : '')
+    : 'tag' + (spec.small ? ' small' : '') + (spec.letter ? ' letter' : '') + (spec.accent ? ' accent' : '') + (spec.warn ? ' warn' : '');
+  const markupOf = (spec) => spec.kind === 'choice' ? spec.html : spec.kind === 'title'
+    ? `${spec.eyebrow ? `<div class="eyebrow">${spec.eyebrow}</div>` : ''}<div class="t">${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`
+    : spec.kind === 'question'
+      ? `<div class="eyebrow">Question</div><div class="qt">${spec.text}</div>`
+      : `<div>${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`;
+
   function ensure(spec) {
     let it = items.get(spec.id);
     if (it) return it;
     const el = document.createElement('div');
-    el.className = spec.kind === 'title' ? 'title' : spec.kind === 'question' ? 'question' : spec.kind === 'choice' ? 'choice' + (spec.long ? ' long' : '') + (spec.wide ? ' wide' : '')
-      : 'tag' + (spec.small ? ' small' : '') + (spec.letter ? ' letter' : '') + (spec.accent ? ' accent' : '') + (spec.warn ? ' warn' : '');
-    el.innerHTML = spec.kind === 'choice' ? spec.html : spec.kind === 'title'
-      ? `${spec.eyebrow ? `<div class="eyebrow">${spec.eyebrow}</div>` : ''}<div class="t">${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`
-      : spec.kind === 'question'
-        ? `<div class="eyebrow">Question</div><div class="qt">${spec.text}</div>`
-        : `<div>${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`;
+    el.className = classOf(spec);
+    el.innerHTML = markupOf(spec);
     if (spec.color) el.style.color = spec.color;
     el.style.opacity = 0;
     root.appendChild(el);
-    it = { el, spec, html: spec.html };
+    it = { el, spec, html: spec.html, cls: el.className, mk: markupOf(spec) };
     if (spec.kind === 'tag' && !spec.noLeader) {
       it.line = document.createElementNS(SVGNS, 'line');
       it.dot = document.createElementNS(SVGNS, 'circle');
@@ -48,6 +51,12 @@ export function createLabels(root, svg) {
       it.el.style.opacity = o.toFixed(3);
       const rise = (1 - o) * 0.9 * vh;
       if (spec.kind === 'choice' && spec.html !== it.html) { it.el.innerHTML = it.html = spec.html; } // the answer enters the DOM only at the reveal
+      if (spec.kind === 'title' || spec.kind === 'tag') {
+        // live values (Part 2) can change a label's words or its warning colour: update in place
+        const mk = markupOf(spec), cls = classOf(spec);
+        if (mk !== it.mk) it.el.innerHTML = it.mk = mk;
+        if (cls !== it.cls) it.el.className = it.cls = cls;
+      }
       if (spec.kind === 'choice') it.el.style.setProperty('--r', Math.max(0, Math.min(1, spec.reveal ?? 0)).toFixed(3));
       if (spec.kind === 'title' || spec.kind === 'question' || spec.kind === 'choice') {
         it.el.style.transform = spec.kind === 'title' ? `translate3d(0, ${rise.toFixed(1)}px, 0)` : `translate3d(-50%, ${rise.toFixed(1)}px, 0)`;

@@ -118,6 +118,102 @@ export function captionSpecs(S, L, w) {
   // ---- added for the two-part lesson (titles by stop, tags by stop)
   const T = (id, text, sub, eyebrow) => title(id, text, sub, undefined, eyebrow);
   const tg = (id, text, stop, world, anchor, offset, extra) => tag(id, text, atS(stop), world, anchor, offset, extra);
+
+  // ---- Part 2. Without the presenter: the scripted demonstration's words. With it, every number,
+  // the mode and the plunger instructions follow the live instrument.
+  const MODE_TEXT = {
+    forward: { name: 'Forward mode', aspirate: 'aspirate', dispense: 'dispense',
+      asp: ['Press to the first stop · tip just below the surface · release slowly', 'First stop', 'stop1'],
+      disp: ['Tip on the tube wall · press to the first stop, then on to the second (blow-out) · withdraw, then release', 'Second stop: blow-out', 'stop2'] },
+    reverse: { name: 'Reverse mode', aspirate: 'aspirate', dispense: 'dispense',
+      asp: ['For viscous or foaming liquids · press to the second stop · dip · release slowly: extra is drawn in', 'Second stop', 'stop2'],
+      disp: ['Press to the first stop only: exactly the set volume leaves. Discard the residue with the tip', 'First stop only', 'stop1'] },
+    repeat: { name: 'Repeat mode', aspirate: 'aspirate once', dispense: 'dispense aliquots',
+      asp: ['Press to the second stop · dip · release: one fill for several aliquots', 'Second stop', 'stop2'],
+      disp: ['One press to the first stop per tube: equal aliquots from one fill; discard the residue with the tip', 'First stop, once per tube', 'stop1'] },
+  };
+  const uL = (x) => `${x.toFixed(1)} µL`;
+  const spaced = (ind) => [...ind].join(' ');
+  function partTwo(P) {
+    const scripted = [
+    T('part-2', 'The micropipette', 'Measures small volumes accurately. This one: 20–200 µL', 'Part 2 · Practical rehearsal'),
+    T('pipette-parts', 'Parts of a micropipette', 'Know each part before you use it'),
+    tg('pp-plunger', 'Plunger', 'pipette-parts', w.pipette, 'plunger', [-11, -4]),
+    tg('pp-ejector', 'Tip ejector', 'pipette-parts', w.pipette, 'ejector', [10, -5]),
+    tg('pp-knob', 'Volume adjustment knob', 'pipette-parts', w.pipette, 'knob', [-11, 4]),
+    tg('pp-ind', 'Volume indicator', 'pipette-parts', w.pipette, 'indicator', [11, 4]),
+    tg('pp-tip', 'Tip (disposable)', 'pipette-parts', w.pipette, 'tip', [8, -4]),
+    T('units', 'Millilitres and microlitres', '1 mL = 1,000 µL · the indicator reads 0 2 0 = 20 µL = 0.020 mL'),
+    tg('u-ind', 'Volume indicator', 'units', w.pipette, 'indicator', [10, -9], { sub: '0 2 0 + .0 → 20.0 µL' }),
+    tg('u-ten', 'Tenths of a µL', 'units', w.pipette, 'tenths', [10, 5]),
+    T('set-volume', 'Setting the volume', 'Turn the knob; read the indicator left to right: 1 5 0 = 150 µL'),
+    tg('sv-knob', 'Turn the volume adjustment knob', 'set-volume', w.pipette, 'knob', [-9, -7]),
+    tg('sv-ind', '150 µL', 'set-volume', w.pipette, 'indicator', [9, 6]),
+    T('volume-range', 'Stay inside the range', 'This pipette: 20–200 µL. Never set it outside its range: it is inaccurate and can be damaged'),
+    tg('vr-ind', '250 µL: outside the range', 'volume-range', w.pipette, 'indicator', [9, 7], { warn: true }),
+    T('forward-aspirate', 'Forward mode · aspirate', 'Press to the first stop · tip just below the surface · release slowly'),
+    tg('fa-stop', 'First stop', 'forward-aspirate', w.pipette, 'stop1', [-6, 0]),
+    tg('fa-liq', '100 µL drawn in', 'forward-aspirate', w.pipette, 'tipLiquid', [8, 2]),
+    T('forward-dispense', 'Forward mode · dispense', 'Tip on the tube wall · press to the first stop, then on to the second (blow-out) · withdraw, then release'),
+    tg('fd-stop', 'Second stop: blow-out', 'forward-dispense', w.pipette, 'stop2', [-6, 0]),
+    tg('fd-dest', 'All 100 µL delivered', 'forward-dispense', w.pipette, 'dest', [8, 5]),
+    T('reverse-aspirate', 'Reverse mode · aspirate', 'For viscous or foaming liquids · press to the second stop · dip · release slowly: extra is drawn in'),
+    tg('ra-stop', 'Second stop', 'reverse-aspirate', w.pipette, 'stop2', [-6, 0]),
+    tg('ra-gly', 'Glycerol (viscous)', 'reverse-aspirate', w.pipette, 'glycerol', [-7, 6]),
+    tg('ra-liq', 'Set volume + extra', 'reverse-aspirate', w.pipette, 'tipLiquid', [8, 2]),
+    T('reverse-dispense', 'Reverse mode · dispense', 'Press to the first stop only: exactly the set volume leaves. Discard the residue with the tip'),
+    tg('rd-stop', 'First stop only', 'reverse-dispense', w.pipette, 'stop1', [-6, 0]),
+    tg('rd-res', 'Residue stays in the tip', 'reverse-dispense', w.pipette, 'tipLiquid', [8, -2]),
+    tg('rd-dest', '100 µL delivered', 'reverse-dispense', w.pipette, 'destR', [30, -3]),
+    T('repeat-aspirate', 'Repeat mode · aspirate once', 'Set the aliquot (0 2 5 = 25 µL) · press to the second stop · dip · release: one fill for several aliquots'),
+    tg('pa-stop', 'Second stop', 'repeat-aspirate', w.pipette, 'stop2', [-6, 0]),
+    tg('pa-liq', 'One fill', 'repeat-aspirate', w.pipette, 'tipLiquid', [8, 2]),
+    T('repeat-dispense', 'Repeat mode · dispense aliquots', 'One step per tube: four equal 25 µL aliquots from one fill; the residue is discarded with the tip'),
+    tg('pd-wells', '25 µL in each tube', 'repeat-dispense', w.pipette, 'wells', [8, 6]),
+    tg('pd-res', 'Residue', 'repeat-dispense', w.pipette, 'tipLiquid', [-7, -3]),
+    ];
+    if (!P) return scripted;
+    const M = MODE_TEXT[P.mode], V = P.volumeUL, read = `${spaced(P.indicator)} ${P.tenths}`;
+    const mL = Number((V / 1000).toFixed(4));
+    const has = (x) => (x > 0.05 ? 1 : 0); // a tag about liquid shows only while there is some
+    const out = [
+      T('part-2', 'The micropipette', 'Measures small volumes accurately. This one: 20–200 µL', 'Part 2 · Practical rehearsal'),
+      tg('p2-mode', M.name, 'part-2', w.pipette, 'knob', [-10, -5], { small: true }),
+      T('pipette-parts', 'Parts of a micropipette', 'Know each part before you use it'),
+      tg('pp-plunger', 'Plunger', 'pipette-parts', w.pipette, 'plunger', [-11, -4]),
+      tg('pp-ejector', 'Tip ejector', 'pipette-parts', w.pipette, 'ejector', [10, -5]),
+      tg('pp-knob', 'Volume adjustment knob', 'pipette-parts', w.pipette, 'knob', [-11, 4]),
+      tg('pp-ind', 'Volume indicator', 'pipette-parts', w.pipette, 'indicator', [11, 4]),
+      tg('pp-tip', 'Tip (disposable)', 'pipette-parts', w.pipette, 'tip', [8, -4]),
+      T('units', 'Millilitres and microlitres', `1 mL = 1,000 µL · the indicator reads ${read} = ${uL(V)} = ${mL} mL`),
+      tg('u-ind', 'Volume indicator', 'units', w.pipette, 'indicator', [10, -9], { sub: `${spaced(P.indicator)} + ${P.tenths} → ${uL(V)}` }),
+      tg('u-ten', 'Tenths of a µL', 'units', w.pipette, 'tenths', [10, 5]),
+      T('set-volume', 'Setting the volume', `Turn the knob; read the hundreds, tens and ones, then the tenths: ${read} = ${uL(V)}`),
+      tg('sv-knob', 'Turn the volume adjustment knob', 'set-volume', w.pipette, 'knob', [-9, -7]),
+      tg('sv-ind', uL(V), 'set-volume', w.pipette, 'indicator', [9, 6]),
+      T('volume-range', 'Stay inside the range', 'This pipette: 20–200 µL. Never set it outside its range: it is inaccurate and can be damaged'),
+      tg('vr-ind', '20.0–200.0 µL only', 'volume-range', w.pipette, 'indicator', [9, 7], { sub: `Now ${uL(V)} · settings outside the range are refused` }),
+    ];
+    for (const [id, step] of [['forward-aspirate', 'asp'], ['forward-dispense', 'disp'], ['reverse-aspirate', 'asp'], ['reverse-dispense', 'disp'], ['repeat-aspirate', 'asp'], ['repeat-dispense', 'disp']]) {
+      const [sub, stopText, stopAnchor] = M[step];
+      const o = atS(id);
+      out.push(T(id, `${M.name} · ${step === 'asp' ? M.aspirate : M.dispense}`, P.mode === 'repeat' && step === 'asp' ? `Aliquot ${read} = ${uL(V)} · ${sub}` : sub));
+      out.push(tag(id + '-stop', stopText, o, w.pipette, stopAnchor, [-6, 0]));
+      if (step === 'asp') {
+        const fill = P.mode === 'repeat' ? `One fill: ${P.aliquots} × ${uL(V)} + extra` : P.mode === 'reverse' ? 'Set volume + extra' : '';
+        out.push(tag(id + '-liq', `${uL(P.content)} in the tip`, o * has(P.content), w.pipette, 'tipLiquid', [8, 2], fill && P.content > V + 0.05 ? { sub: fill } : {}));
+        if (P.mode === 'reverse') out.push(tag(id + '-gly', 'Glycerol (viscous)', o, w.pipette, 'glycerol', [-7, 6]));
+      } else if (P.mode === 'repeat') {
+        out.push(tag(id + '-wells', `${uL(V)} per tube`, o * has(P.wellsFilled), w.pipette, 'wells', [8, 6], { sub: `${P.wellsFilled} of 4 tubes` }));
+        out.push(tag(id + '-res', `Residue: ${uL(P.content)}`, o * has(P.content), w.pipette, 'tipLiquid', [-7, -3]));
+      } else {
+        const delivered = P.tubes[P.mode === 'forward' ? 'D' : 'R'];
+        out.push(tag(id + '-dest', `${uL(delivered)} delivered`, o * has(delivered), w.pipette, 'dest-live', P.mode === 'forward' ? [8, 5] : [30, -3]));
+        out.push(tag(id + '-res', P.mode === 'reverse' ? 'Residue stays in the tip' : `${uL(P.content)} left in the tip`, o * has(P.content), w.pipette, 'tipLiquid', [8, -2]));
+      }
+    }
+    return out;
+  }
   specs.push(
     // Griffith: the opening hook
     T('griffith', 'Griffith, 1928', 'Two strains of pneumococcus, injected into mice', 'Before the DNA · a puzzle'),
@@ -211,41 +307,8 @@ export function captionSpecs(S, L, w) {
     tg('po-3', '3′ end', 'polysome', w.term, 'poly3', [6, 7]),
     tg('po-ribo', 'Ribosomes', 'polysome', w.term, 'polyRibo', [-6, -9]),
     tg('po-chain', 'Longer chain: started earlier', 'polysome', w.term, 'polyChain', [12, -24]),
-    // Part 2: the micropipette
-    T('part-2', 'The micropipette', 'Measures small volumes accurately. This one: 20–200 µL', 'Part 2 · Practical rehearsal'),
-    T('pipette-parts', 'Parts of a micropipette', 'Know each part before you use it'),
-    tg('pp-plunger', 'Plunger', 'pipette-parts', w.pipette, 'plunger', [-11, -4]),
-    tg('pp-ejector', 'Tip ejector', 'pipette-parts', w.pipette, 'ejector', [10, -5]),
-    tg('pp-knob', 'Volume adjustment knob', 'pipette-parts', w.pipette, 'knob', [-11, 4]),
-    tg('pp-ind', 'Volume indicator', 'pipette-parts', w.pipette, 'indicator', [11, 4]),
-    tg('pp-tip', 'Tip (disposable)', 'pipette-parts', w.pipette, 'tip', [8, -4]),
-    T('units', 'Millilitres and microlitres', '1 mL = 1,000 µL · the indicator reads 0 2 0 = 20 µL = 0.020 mL'),
-    tg('u-ind', 'Volume indicator', 'units', w.pipette, 'indicator', [10, -9], { sub: '0 2 0 → 20 µL' }),
-    T('set-volume', 'Setting the volume', 'Turn the knob; read the indicator left to right: 1 5 0 = 150 µL'),
-    tg('sv-knob', 'Turn the volume adjustment knob', 'set-volume', w.pipette, 'knob', [-9, -7]),
-    tg('sv-ind', '150 µL', 'set-volume', w.pipette, 'indicator', [9, 6]),
-    T('volume-range', 'Stay inside the range', 'This pipette: 20–200 µL. Never set it outside its range: it is inaccurate and can be damaged'),
-    tg('vr-ind', '250 µL: outside the range', 'volume-range', w.pipette, 'indicator', [9, 7], { warn: true }),
-    T('forward-aspirate', 'Forward mode · aspirate', 'Press to the first stop · tip just below the surface · release slowly'),
-    tg('fa-stop', 'First stop', 'forward-aspirate', w.pipette, 'stop1', [-6, 0]),
-    tg('fa-liq', '100 µL drawn in', 'forward-aspirate', w.pipette, 'tipLiquid', [8, 2]),
-    T('forward-dispense', 'Forward mode · dispense', 'Tip on the tube wall · press to the first stop, then on to the second (blow-out) · withdraw, then release'),
-    tg('fd-stop', 'Second stop: blow-out', 'forward-dispense', w.pipette, 'stop2', [-6, 0]),
-    tg('fd-dest', 'All 100 µL delivered', 'forward-dispense', w.pipette, 'dest', [8, 5]),
-    T('reverse-aspirate', 'Reverse mode · aspirate', 'For viscous or foaming liquids · press to the second stop · dip · release slowly: extra is drawn in'),
-    tg('ra-stop', 'Second stop', 'reverse-aspirate', w.pipette, 'stop2', [-6, 0]),
-    tg('ra-gly', 'Glycerol (viscous)', 'reverse-aspirate', w.pipette, 'glycerol', [-7, 6]),
-    tg('ra-liq', 'Set volume + extra', 'reverse-aspirate', w.pipette, 'tipLiquid', [8, 2]),
-    T('reverse-dispense', 'Reverse mode · dispense', 'Press to the first stop only: exactly the set volume leaves. Discard the residue with the tip'),
-    tg('rd-stop', 'First stop only', 'reverse-dispense', w.pipette, 'stop1', [-6, 0]),
-    tg('rd-res', 'Residue stays in the tip', 'reverse-dispense', w.pipette, 'tipLiquid', [8, -2]),
-    tg('rd-dest', '100 µL delivered', 'reverse-dispense', w.pipette, 'destR', [30, -3]),
-    T('repeat-aspirate', 'Repeat mode · aspirate once', 'Set the aliquot (0 2 5 = 25 µL) · press to the second stop · dip · release: one fill for several aliquots'),
-    tg('pa-stop', 'Second stop', 'repeat-aspirate', w.pipette, 'stop2', [-6, 0]),
-    tg('pa-liq', 'One fill', 'repeat-aspirate', w.pipette, 'tipLiquid', [8, 2]),
-    T('repeat-dispense', 'Repeat mode · dispense aliquots', 'One step per tube: four equal 25 µL aliquots from one fill; the residue is discarded with the tip'),
-    tg('pd-wells', '25 µL in each tube', 'repeat-dispense', w.pipette, 'wells', [8, 6]),
-    tg('pd-res', 'Residue', 'repeat-dispense', w.pipette, 'tipLiquid', [-7, -3]),
+    // Part 2: the micropipette (live values when the presenter is connected)
+    ...partTwo(w.pipette.live()),
   );
 
   // question cards: one card from the question stop (i) through its reveal stop (i + 1)

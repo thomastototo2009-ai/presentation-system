@@ -161,6 +161,7 @@ presentation.applyState({ stage, yaw, pitch, scale, x, y, frozen })  // same obj
 - View changes ease with a ~110 ms time constant, so a home/reset or stage change never snaps.
 - A stage change triggers the fly-to.
 - `frozen` pauses ambient motion (flowing cells, camera drift).
+- **`pipette` (Part 2, from Codex's presenter):** `{ mode: 'forward'|'reverse'|'repeat', plunger: 0|1|2, volumeUL: 20.0–200.0 in 0.2 steps, indicator, tenths }`. Once a state carries it, the stage draws the instrument from it and nothing scripted moves the instrument: the plunger eases to rest, first or second stop; the three wheels and the separate tenths window roll to `volumeUL`; the mode sets the titles, instructions, tubes and plunger strokes; the liquid follows the plunger's travel (drawn in when released in the source, pushed out when pressed at the destination). Malformed or out-of-range values are ignored and the last good value stays. Without it (the page on its own) Part 2 plays the scripted demonstration. `state().pipette` reports the live values the stage is drawing, including the liquid in the tip and in each tube.
 
 **2. Imperative:**
 
@@ -189,6 +190,7 @@ Phase 2 did not touch `web/`, `room/` or `server.js`. On this branch they still 
 5. **Secrecy.** Never serve `questions.json`, a full record or `questions.mjs`'s `questions` to a phone. Phones get `studentView(q)`; `revealView(q)` only after the reveal stop. The root server is loopback-only, which keeps the file off phones today; keep it that way if hosting changes.
 6. **Tests.** `tests/journey.js` and `tests/journey.test.js` expect 21 stops and the old ids; update them to 72 stops, 11 questions, 4 options each, and the new stop ids. Until then `room/lesson.js` throws on the new ids (`keys[id]` is undefined), so `npm test` at the root and the Worker build fail on this branch.
 7. **Two parts.** Every public stop (and every `presentation:stop` event) now carries `part`: 1 for the theory, 2 for the micropipette rehearsal, so the presenter screen can show which part is on. Part 2 starts at stage 62 (`part-2`). The 11 question and reveal stops keep their ids; 34 scene stops are new (listed above). No question is asked in Part 2.
+8. **Live P200.** The stage binds every field of `state.pipette` (above). Codex's `tests/parts.js` passes against it; an end-to-end run through the presenter is recorded in [docs/journey/JOURNEY.md](../docs/journey/JOURNEY.md#live-p200-thomass-gestures-drive-the-pipette-new-for-retest). Nothing needs changing on the presenter side; the INTEGRATION.md line "Claude still needs to bind the live fields" can be updated.
 
 **three.js version:**
 
@@ -196,9 +198,13 @@ Phase 2 did not touch `web/`, `room/` or `server.js`. On this branch they still 
 - Phase 1 pins **0.180.0** for its placeholder.
 - When they merge, the stage page should load this slice's vendored copy. Its import map is in `index.html`.
 
-## Performance (MacBook Air M4, measured 2026-12-16, all 21 stops and 20 transitions)
+## Performance (MacBook Air M4, mains power)
 
-These figures were measured on the 21-stop journey. The 33-stop version (same scenes as now) held 60 fps at 4K adaptive on every new stop, measured under load. The 38-stop version with the question cards has **not** been measured: its only run was on battery at 6 %, where Chrome caps at 30 fps. The 72-stop two-part version has **not** been measured either: this Mac stayed on battery throughout the work, where Chrome caps at 30 fps. Re-run `npm run capture:perf` on mains power with other apps closed to refresh this table.
+**72-stop two-part lesson (measured 2026-12-17, 4K adaptive, all 72 stops and 71 transitions):** 59.3–60.3 fps average everywhere; worst p95 frame 18.3 ms. The internal resolution started at 2252×1267 (scale 0.88), stepped to 0.77 on the way into the Q-A3 reveal and to 0.70 (1791×1007, the floor) on the way into the Q-B6 reveal; those two steps cost one frame each (86.9 ms, 50.7 ms). Other single frames were at most 51.9 ms. Part 2 held 59.8–60.2 fps. With live pipette state streaming in through `applyState` (plunger cycling every 0.45 s, volume changing), every Part 2 stop held 60.0–60.1 fps, worst frame 21.1 ms.
+
+**38-stop version of PR #8 (re-measured 2026-12-17, 4K adaptive):** 58.9–60.2 fps; worst p95 18.1 ms; the same two resolution steps, down to 0.70 (1791×1007), cost 66.0 ms and 113.5 ms once each.
+
+The table below is the original 21-stop measurement (2026-12-16), kept for the 1080p figures.
 
 `npm run capture:perf`; Chrome headless with the Metal GPU, whose vsync caps it at 60 fps.
 
@@ -246,7 +252,7 @@ picture never pumps; each step costs one dropped frame of about 0.1 s.
 | `src/griffithWorld.js` | Griffith's experiment: S and R pneumococci, heat-killing, transformation (µm units). Also exports the round point sprite used by the other new worlds |
 | `src/rnaWorld.js` | DNA vs RNA strands and sugars, the three RNA types, pre-mRNA processing to scale (cap, tail, spliceosome, lariats), alternative splicing, a prokaryote (Å units) |
 | `src/termWorld.js` | Stop codon, release factor, ribosome recycling, polysome (Å units) |
-| `src/pipetteWorld.js` | Part 2: the micropipette, its working volume indicator, plunger gauge, tips, tubes and rack, and the keyframed forward, reverse and repeat demonstrations (mm units) |
+| `src/pipetteWorld.js` | Part 2: the micropipette, its working volume indicator, plunger gauge, tips, tubes and rack, the keyframed forward, reverse and repeat demonstrations, and the live instrument driven by the presenter's `state.pipette` (mm units) |
 | `src/dna.js` | Procedural B-DNA / RNA generator (template from 1BNA) and instanced nucleic-acid mesh |
 | `src/hemoglobin.js` | Data loader, surface and glass material, ribbons, haem |
 | `src/post.js` | Two-world cross-fade, question dimming, bloom, tone mapping, vignette, grain |

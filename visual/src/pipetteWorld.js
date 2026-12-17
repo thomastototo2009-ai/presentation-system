@@ -9,8 +9,18 @@
 //        dispense; a residue stays in the tip and is discarded with it
 //   10-11 Repeat mode: aspirate once, then dispense equal aliquots into four tubes
 // A generic air-displacement pipette of the 20-200 µL class (yellow button and yellow tips, the
-// usual colour code); no brand. Everything here is made in code. All motion is scripted on L,
-// so each demonstration plays during the fly-in to its stop and holds when it arrives.
+// usual colour code); no brand. Everything here is made in code.
+//
+// Two ways to drive the instrument:
+// - Scripted (the page on its own): all motion is keyed on L, so each demonstration plays during
+//   the fly-in to its stop and holds when it arrives.
+// - Live (the presenter connected): once applyState carries `pipette` {mode, plunger 0|1|2,
+//   volumeUL}, every instrument value comes from it and nothing scripted moves the instrument.
+//   The plunger eases to the live stop; the wheels roll to the live volume (hundreds, tens, ones,
+//   and the tenths in their own window); the liquid follows the plunger's travel, drawn in when it
+//   is released with the tip in the source and pushed out when it is pressed at the destination;
+//   the mode picks the tubes and the plunger strokes. The camera and the stop's place (source or
+//   destination) still come from the journey.
 import * as THREE from 'three';
 import { range, smooth, smoother, lerp, mulberry32, window4, clamp01 } from './ease.js';
 import { poseCamera, keyPath } from './camera.js';
@@ -39,14 +49,14 @@ function tracks(def) {
   return out;
 }
 
-function digitTexture() {
+function digitTexture(ink = '#16181d') {
   // one wheel: digits 0-9 around the rim. The rim runs vertically on screen (the wheel's axis is
   // horizontal), so the strip is drawn along x with each digit turned upright for that direction.
   const c = document.createElement('canvas');
   c.width = 1280; c.height = 128;
   const g = c.getContext('2d');
   g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#16181d';
+  g.fillStyle = ink;
   g.font = '600 104px Inter, "Helvetica Neue", Arial, sans-serif';
   g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let d = 0; d < 10; d++) {
@@ -174,6 +184,24 @@ export function createPipetteWorld({ envTex, aspect }) {
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 5.6), glassMat); glass.position.set(0, 184, 16.0);
   const warn = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 5.6), warnMat); warn.position.set(0, 184, 16.1);
   pip.add(glass, warn);
+  // tenths of a µL: their own small window under the ones, red digits, a decimal point beside it
+  const TY = 172;
+  const tShape = new THREE.Shape();
+  tShape.moveTo(1.0, TY - 5.6); tShape.lineTo(10.2, TY - 5.6); tShape.lineTo(10.2, TY + 5.3); tShape.lineTo(1.0, TY + 5.3); tShape.lineTo(1.0, TY - 5.6);
+  const tSlot = new THREE.Path(); tSlot.moveTo(3.4, TY - 2.6); tSlot.lineTo(9.2, TY - 2.6); tSlot.lineTo(9.2, TY + 2.6); tSlot.lineTo(3.4, TY + 2.6); tSlot.lineTo(3.4, TY - 2.6);
+  tShape.holes.push(tSlot);
+  const tBezel = new THREE.Mesh(new THREE.ExtrudeGeometry(tShape, { depth: 2.2, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.4, bevelSegments: 3 }), darkMat);
+  tBezel.position.z = 13.6;
+  const tRecess = new THREE.Mesh(new THREE.BoxGeometry(7, 6, 0.5), darkMat); tRecess.position.set(6.3, TY, 7.6);
+  const tenthsMat = new THREE.MeshStandardMaterial({ map: digitTexture('#c4262e'), roughness: 0.5, emissive: '#ffffff', emissiveIntensity: 0.18, transparent: true });
+  tenthsMat.emissiveMap = tenthsMat.map;
+  const tWheel = new THREE.Mesh(new THREE.CylinderGeometry(7, 7, 5.6, 48, 1, true), tenthsMat);
+  tWheel.rotation.z = Math.PI / 2;
+  const tenthsWheel = new THREE.Group(); tenthsWheel.position.set(6.3, TY, 8.4); tenthsWheel.add(tWheel);
+  const dotMat = new THREE.MeshBasicMaterial({ color: '#e9edf3', transparent: true });
+  const point = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), dotMat); point.position.set(2.3, TY - 1.9, 16.25);
+  const tGlass = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.2), glassMat); tGlass.position.set(6.3, TY, 16.0);
+  pip.add(tBezel, tRecess, tenthsWheel, point, tGlass);
   // plunger-stop gauge (teaching aid beside the button): rest, first stop, second stop
   const gauge = new THREE.Group();
   const gaugeMat = new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: 0, depthWrite: false });
@@ -284,6 +312,114 @@ export function createPipetteWorld({ envTex, aspect }) {
   // tip swaps: the spent tip falls, a fresh tip appears
   const SWAPS = [[7.1, 7.35, BLUE, 0], [9.1, 9.35, AMBER, 30]];
 
+  // ------------------------------------------------------------ live instrument (presenter state)
+  const MODES = ['forward', 'reverse', 'repeat'];
+  const LEVEL = [0, STOP1, STOP2];
+  let live = false;
+  const liveIn = { mode: 'forward', plunger: 0, volumeUL: 20 };
+  const sim = {
+    depth: 0, vol: 20, wheelA: [0, 2, 0, 0], content: 0, colour: BLUE, k: 0, delivered: 0,
+    lastMode: 'forward', lastPlace: 'air', swap: 1, swapContent: 0, swapColour: BLUE, pourT: 0, pourTube: 'D', clock: 0,
+    pose: null, L: 0, tubes: { V: 1000, S: 1000, D: 0, R: 0, W0: 0, W1: 0, W2: 0, W3: 0 },
+  };
+  /** accept one presenter payload; anything malformed or out of range is ignored (the last good value stays) */
+  function setLive(p) {
+    if (!p || typeof p !== 'object') return;
+    live = true;
+    if (MODES.includes(p.mode)) liveIn.mode = p.mode;
+    if ([0, 1, 2].includes(p.plunger)) liveIn.plunger = p.plunger;
+    const ul = p.volumeUL;
+    if (Number.isFinite(ul) && ul >= 20 && ul <= 200 && Math.abs(ul * 5 - Math.round(ul * 5)) < 1e-6) liveIn.volumeUL = Math.round(ul * 5) / 5;
+  }
+  const readout = (ul) => { const [whole, frac] = ul.toFixed(1).split('.'); return { indicator: whole.padStart(3, '0'), tenths: '.' + frac }; };
+  // the extra drawn past the first stop, and how many aliquots one repeat fill holds (a 200 µL tip)
+  const extraOf = (V) => 0.3 * V;
+  const aliquotsOf = (V) => Math.max(1, Math.min(4, Math.floor(200 / V)));
+  /** volume displaced by the plunger at a depth: the first stop is the set volume */
+  function stroke(depth, V, mode) {
+    const full = mode === 'repeat' ? aliquotsOf(V) * V + extraOf(V) : V + extraOf(V);
+    return depth <= STOP1 ? (depth / STOP1) * V : V + ((depth - STOP1) / (STOP2 - STOP1)) * (full - V);
+  }
+  /** where the tip is at a local story position: in the source, at the destination, or in the air */
+  function placeAt(L) {
+    const k = Math.round(L);
+    if (k < 6 || k > 11 || Math.abs(L - k) > 0.12) return 'air';
+    return k % 2 === 0 ? 'source' : 'dest';
+  }
+  const sourceKey = () => (liveIn.mode === 'reverse' ? 'V' : 'S');
+  const destKey = () => (liveIn.mode === 'forward' ? 'D' : liveIn.mode === 'reverse' ? 'R' : 'W' + sim.k);
+  const CAP = { V: 1400, S: 1400, D: 1400, R: 1400, W0: 160, W1: 160, W2: 160, W3: 160 };
+  /** the tip's pose at a demonstration stop (6-11), for the live mode */
+  function poseAt(k) {
+    if (k % 2 === 0) { const key = sourceKey(), t = TUBES[key]; return { x: t.x, y: dip(t, sim.tubes[key]), z: 0, tilt: 0, hi: above(t) }; }
+    if (liveIn.mode === 'repeat') { const t = TUBES['W' + sim.k]; return { x: t.x + 1.2, y: 9, z: 0, tilt: 0, hi: above(t) }; }
+    const t = liveIn.mode === 'forward' ? TUBES.D : TUBES.R;
+    return { x: t.x + 2.6, y: 8, z: 0, tilt: 0.16, hi: above(t) };
+  }
+  /** the live pose along the story: lift out of one tube, move across, lower into the next */
+  function livePose(L) {
+    if (L <= 5.1) return { x: H.x, y: H.y, z: H.z, tilt: 0 };
+    if (L < 6) {
+      const b = poseAt(6), f = smoother(range(L, 5.1, 5.4)), down = smooth(range(L, 5.5, 5.85));
+      return { x: lerp(H.x, b.x, f), y: lerp(lerp(H.y, b.hi, f), b.y, down), z: lerp(H.z, b.z, f), tilt: 0 };
+    }
+    if (L >= 11) return poseAt(11);
+    const a = Math.floor(L), f = L - a, pa = poseAt(a), pb = poseAt(a + 1);
+    const top = Math.max(pa.hi, pb.hi), move = smoother(range(f, 0.25, 0.75));
+    const y = f < 0.5 ? lerp(pa.y, top, smooth(range(f, 0, 0.3))) : lerp(top, pb.y, smooth(range(f, 0.7, 1)));
+    return { x: lerp(pa.x, pb.x, move), y, z: 0, tilt: lerp(pa.tilt, pb.tilt, move) };
+  }
+  const approach = (cur, target, dt, tau) => cur + (target - cur) * (1 - Math.exp(-dt / tau));
+  /** advance the live instrument by real time (it keeps answering while the scene is frozen) */
+  function tick(dt, L) {
+    if (!live) return;
+    dt = Math.min(Math.max(dt, 0), 0.1);
+    sim.clock += dt; sim.L = L;
+    const mode = liveIn.mode, V = liveIn.volumeUL;
+    // a new mode, or going back from a destination to a source, means a fresh tip
+    const place = placeAt(L);
+    if ((mode !== sim.lastMode && sim.content > 0.05) || (place === 'source' && sim.lastPlace === 'dest')) {
+      sim.swap = 0; sim.swapContent = sim.content; sim.swapColour = sim.colour; sim.content = 0; sim.k = 0; sim.delivered = 0;
+    }
+    sim.lastMode = mode;
+    if (place !== 'air') sim.lastPlace = place;
+    if (sim.swap < 1) sim.swap = Math.min(1, sim.swap + dt / 0.8);
+    // plunger: eases to the live stop, never jumps
+    const target = LEVEL[liveIn.plunger], before = sim.depth;
+    sim.depth = Math.abs(target - sim.depth) < 0.003 ? target : approach(sim.depth, target, dt, 0.07);
+    const du = stroke(sim.depth, V, mode) - stroke(before, V, mode); // same V and mode for both ends
+    if (sim.swap >= 1 && du !== 0) {
+      if (place === 'source') {
+        const key = sourceKey();
+        if (du > 0) { const out = Math.min(sim.content, du); sim.content -= out; sim.tubes[key] += out; } // pressing in the liquid: back to the source
+        else { sim.content += -du; sim.tubes[key] -= -du; sim.colour = key === 'V' ? AMBER : BLUE; if (mode === 'repeat') { sim.k = 0; sim.delivered = 0; } }
+      } else if (place === 'dest' && du > 0) {
+        const key = destKey(), out = Math.min(sim.content, du);
+        if (out > 0) { sim.content -= out; sim.tubes[key] += out; sim.pourT = 0.35; sim.pourTube = key; if (mode === 'repeat') sim.delivered += out; }
+      }
+    }
+    // repeat mode: once a press has delivered an aliquot and the plunger is back, move to the next tube
+    if (mode === 'repeat' && place === 'dest' && sim.depth < 0.4 && sim.delivered >= 0.5 * V) { sim.k = Math.min(3, sim.k + 1); sim.delivered = 0; }
+    for (const key of Object.keys(sim.tubes)) sim.tubes[key] = Math.min(CAP[key], Math.max(0, sim.tubes[key]));
+    sim.content = Math.max(0, sim.content);
+    sim.pourT = Math.max(0, sim.pourT - dt);
+    // indicator: each wheel rolls to its own digit by the shorter way round
+    sim.vol = Math.abs(V - sim.vol) < 1e-3 ? V : approach(sim.vol, V, dt, 0.12);
+    const tenths = Math.round(V * 10), want = [Math.floor(tenths / 1000) % 10, Math.floor(tenths / 100) % 10, Math.floor(tenths / 10) % 10, tenths % 10];
+    sim.wheelA = sim.wheelA.map((a, i) => { const t = want[i] + 10 * Math.round((a - want[i]) / 10); return Math.abs(t - a) < 1e-3 ? t : approach(a, t, dt, 0.09); });
+    // the tip's pose: the story's path, eased so a live change (mode, next tube) glides
+    const goal = livePose(L);
+    if (!sim.pose) sim.pose = { ...goal };
+    for (const k of ['x', 'y', 'z', 'tilt']) sim.pose[k] = approach(sim.pose[k], goal[k], dt, 0.14);
+  }
+  /** the live values for captions (null when the page runs on its own) */
+  function liveInfo() {
+    if (!live) return null;
+    const V = liveIn.volumeUL;
+    return { mode: liveIn.mode, plunger: liveIn.plunger, volumeUL: V, ...readout(V), content: sim.content, tubes: sim.tubes, k: sim.k,
+      aliquots: aliquotsOf(V), wellsFilled: ['W0', 'W1', 'W2', 'W3'].filter((w) => sim.tubes[w] > 0.05).length };
+  }
+
   // ------------------------------------------------------------ lights, camera
   const key = new THREE.DirectionalLight('#fff4e8', 1.25); key.position.set(-300, 600, 500);
   const rim = new THREE.DirectionalLight('#9cc8ff', 1.4); rim.position.set(500, 300, -600);
@@ -318,69 +454,89 @@ export function createPipetteWorld({ envTex, aspect }) {
     tipMat.opacity = 0.34 * appear;
     // hero turntable (eases out once the parts are named)
     const turn = window4(L, 0.3, 0.8, 1.15, 1.75);
-    pip.position.set(tr.px(L), tr.py(L), tr.pz(L));
-    pip.rotation.set(0, Math.sin(time * 0.35) * 0.75 * turn + (1 - turn) * 0 - 0.35 * window4(L, 1.2, 1.9, 2.4, 2.9), -tr.tilt(L));
+    const spin = Math.sin(time * 0.35) * 0.75 * turn - 0.35 * window4(L, 1.2, 1.9, 2.4, 2.9);
+    if (live && sim.pose) {
+      pip.position.set(sim.pose.x, sim.pose.y, sim.pose.z);
+      pip.rotation.set(0, spin, -sim.pose.tilt);
+    } else {
+      pip.position.set(tr.px(L), tr.py(L), tr.pz(L));
+      pip.rotation.set(0, spin, -tr.tilt(L));
+    }
     // plunger, ejector
-    const depth = tr.plunger(L);
+    const depth = live ? sim.depth : tr.plunger(L);
     plunger.position.y = -depth;
-    const ej = tr.eject(L);
+    const ej = live ? window4(sim.swap, 0, 0.12, 0.2, 0.36) : tr.eject(L);
     ejBtn.position.y = -ej * 4; ejector.position.y = -ej * 6;
-    // indicator: hundreds, tens, units of µL; the wheels roll continuously
-    const ul = tr.vol(L);
-    const digits = [ul / 100, (ul / 10) % 10, ul % 10];
-    // a lower wheel carries over smoothly only while the next one rolls: show whole digits except during the roll
-    wheels.forEach((w, k) => { const d = k === 2 ? digits[2] : Math.floor(digits[k] + 1e-6) + smooth(clamp01((digits[k] % 1) * 10 - 9)); w.rotation.x = WHEEL0 + (d / 10) * Math.PI * 2; });
+    // indicator: hundreds, tens, ones of µL in the main window; tenths in their own window
+    const ul = live ? sim.vol : tr.vol(L);
+    if (live) {
+      sim.wheelA.slice(0, 3).forEach((d, k) => (wheels[k].rotation.x = WHEEL0 + (d / 10) * Math.PI * 2));
+      tenthsWheel.rotation.x = WHEEL0 + (sim.wheelA[3] / 10) * Math.PI * 2;
+    } else {
+      const digits = [ul / 100, (ul / 10) % 10, ul % 10];
+      // a lower wheel carries over smoothly only while the next one rolls: show whole digits except during the roll
+      wheels.forEach((w, k) => { const d = k === 2 ? digits[2] : Math.floor(digits[k] + 1e-6) + smooth(clamp01((digits[k] % 1) * 10 - 9)); w.rotation.x = WHEEL0 + (d / 10) * Math.PI * 2; });
+      tenthsWheel.rotation.x = WHEEL0; // the scripted demonstration uses whole microlitres
+    }
     knob.rotation.y = -(ul / 100) * Math.PI * 2;
-    const out = ul > 200.5 ? smooth(range(ul, 200, 230)) : 0;
+    // the scripted demonstration shows 250 in red; live settings outside 20-200 never arrive (the presenter refuses them)
+    const out = !live && ul > 200.5 ? smooth(range(ul, 200, 230)) : 0;
     warnMat.opacity = out * (0.35 + 0.15 * Math.sin(time * 5));
-    // gauge: only while the stops are being taught
-    const g = window4(L, 5.3, 5.5, 10.95, 11.4) * appear;
+    // gauge: while the stops are being taught, and whenever the live plunger is pressed
+    const g = Math.max(window4(L, 5.3, 5.5, 10.95, 11.4), live ? smooth(clamp01(depth / 2)) : 0) * appear;
     gaugeMat.opacity = g * 0.75;
     gaugeDot.material.opacity = g;
     gaugeDot.position.y = G0 - depth * GK;
     // liquid in the tip
-    const tipUl = tr.tip(L);
+    const tipUl = live ? sim.content : tr.tip(L);
+    const col = live ? sim.colour : tipColour(L);
     const h = tipHeight(tipUl);
     tipLiquid.visible = h > 0.05;
     tipLiquid.scale.setScalar(Math.max(h, 1e-3) / 40);
-    tipLiquid.material.color.set(tipColour(L)); tipLiquid.material.emissive.set(tipColour(L));
+    tipLiquid.material.color.set(col); tipLiquid.material.emissive.set(col);
     // tip swap: hide the mounted tip briefly; drop the spent one
     let mounted = 1;
     oldTip.visible = false;
-    for (const [a, b, col, resid] of SWAPS) {
-      if (L > a && L < b + 0.12) {
-        const f = range(L, a, b);
-        mounted = smooth(range(L, b - 0.06, b + 0.08)); // fresh tip slides on
-        oldTip.visible = f < 0.999;
-        const base = pip.position.clone();
-        oldTip.position.set(base.x + f * 18, base.y - f * f * 60, base.z + f * 10);
-        oldTip.rotation.set(f * 0.6, 0, -f * 0.9);
-        oldTip.material.opacity = 0.34 * (1 - f);
-        oldLiquid.visible = resid > 0;
-        oldLiquid.scale.setScalar(tipHeight(resid) / 40);
-        oldLiquid.material.color.set(col); oldLiquid.material.opacity = 0.88 * (1 - f);
+    const dropOld = (f, resid, c) => {
+      oldTip.visible = f < 0.999;
+      const base = pip.position.clone();
+      oldTip.position.set(base.x + f * 18, base.y - f * f * 60, base.z + f * 10);
+      oldTip.rotation.set(f * 0.6, 0, -f * 0.9);
+      oldTip.material.opacity = 0.34 * (1 - f);
+      oldLiquid.visible = resid > 0.05;
+      oldLiquid.scale.setScalar(Math.max(tipHeight(resid), 1e-3) / 40);
+      oldLiquid.material.color.set(c); oldLiquid.material.opacity = 0.88 * (1 - f);
+    };
+    if (live) {
+      if (sim.swap < 1) { dropOld(smooth(range(sim.swap, 0.1, 0.7)), sim.swapContent, sim.swapColour); mounted = smooth(range(sim.swap, 0.6, 1)); }
+    } else {
+      for (const [a, b, c, resid] of SWAPS) {
+        if (L > a && L < b + 0.12) { dropOld(range(L, a, b), resid, c); mounted = smooth(range(L, b - 0.06, b + 0.08)); } // fresh tip slides on
       }
     }
     tipGroup.position.y = (1 - mounted) * -30;
     tipGroup.visible = mounted > 0.02;
     tipMat.opacity = 0.34 * appear * mounted;
     // tubes
-    for (const [k, t] of Object.entries(TUBES)) setTube(t, tr[k](L));
+    for (const [k, t] of Object.entries(TUBES)) setTube(t, live ? sim.tubes[k] : tr[k](L));
     // drops
     drops.forEach((d) => (d.visible = false));
-    for (const [a, b, tk, col] of POURS) {
-      if (L <= a || L >= b + 0.03) continue;
-      const t = TUBES[tk];
-      drops.forEach((d, k) => {
-        const f = ((L - a) / (b + 0.03 - a)) * 3 + k / DROPS;
-        const ph = f % 1;
-        if (f > 3) return;
-        d.visible = true;
-        d.material = col === AMBER ? amberMat : blueMat;
-        const top = pip.position.y, bottom = level(t, t.vol) + 0.5;
-        d.position.set(pip.position.x - 0.6, lerp(top, bottom, ph * ph), 0.4);
-        d.scale.setScalar(0.7 + 0.3 * Math.sin(ph * Math.PI));
-      });
+    const pour = (t, c, f0) => drops.forEach((d, k) => {
+      const ph = (f0 + k / DROPS) % 1;
+      d.visible = true;
+      d.material = c === AMBER ? amberMat : blueMat;
+      const top = pip.position.y, bottom = level(t, t.vol) + 0.5;
+      d.position.set(pip.position.x - 0.6, lerp(top, bottom, ph * ph), 0.4);
+      d.scale.setScalar(0.7 + 0.3 * Math.sin(ph * Math.PI));
+    });
+    if (live) {
+      if (sim.pourT > 0 && TUBES[sim.pourTube].vol > 0) pour(TUBES[sim.pourTube], sim.colour, sim.clock * 3);
+    } else {
+      for (const [a, b, tk, c] of POURS) {
+        if (L <= a || L >= b + 0.03) continue;
+        const f = ((L - a) / (b + 0.03 - a)) * 3;
+        if (f <= 3) pour(TUBES[tk], c, f);
+      }
     }
     // the rack and bench recede during the hero stops
     const benchVis = smooth(range(L, 5.0, 5.4));
@@ -396,13 +552,14 @@ export function createPipetteWorld({ envTex, aspect }) {
     pip.updateMatrixWorld();
     const local = (x, y, z) => pip.localToWorld(v(x, y, z));
     switch (name) {
-      case 'plunger': return local(0, 265 - tr.plunger(state.L), 0);
-      case 'ejector': return local(15.5, 248 - tr.eject(state.L) * 4, -3);
+      case 'plunger': return local(0, 265 - (live ? sim.depth : tr.plunger(state.L)), 0);
+      case 'ejector': return local(15.5, 248 - (live ? 0 : tr.eject(state.L)) * 4, -3);
       case 'knob': return local(-11, 236, 4);
       case 'indicator': return local(9, 184, 15);
       case 'indicatorL': return local(-9, 184, 15);
+      case 'tenths': return local(9.6, TY, 15);
       case 'tip': return local(-1.4, 18, 0);
-      case 'tipLiquid': return local(-1.2, Math.max(2, tipHeight(tr.tip(state.L)) * 0.6), 0);
+      case 'tipLiquid': return local(-1.2, Math.max(2, tipHeight(live ? sim.content : tr.tip(state.L)) * 0.6), 0);
       case 'tipEnd': return local(0, 1, 0);
       case 'stop1': return local(-14.5, G0 - STOP1 * GK, 4);
       case 'stop2': return local(-14.5, G0 - STOP2 * GK, 4);
@@ -411,12 +568,13 @@ export function createPipetteWorld({ envTex, aspect }) {
       case 'dest': return v(TUBES.D.x + 4, 10, 4);
       case 'destR': return v(TUBES.R.x + 4, 10, 4);
       case 'wells': return v(TUBES.W2.x + 3, 8, 3);
+      case 'dest-live': { const t = TUBES[live ? destKey() : 'D']; return v(t.x + 4, 10, 4); }
       default: return new THREE.Vector3();
     }
   }
 
   return {
-    scene, camera, update, anchor,
+    scene, camera, update, anchor, setLive, tick, live: liveInfo,
     background(L) {
       // a calm lab: slate blue
       const k = smooth(range(L, 0.2, 0.8));

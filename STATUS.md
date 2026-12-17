@@ -24,6 +24,7 @@ Updated 17 December 2026
 - **New: the two-part lesson is built, awaiting Thomas's retest.** It is on branch `phase2/two-part-lesson`, stacked on PR #8 and unmerged. The journey grows from 38 to 72 stops; all 38 are kept.
   - **Part 1 (theory) additions:** a short Griffith opening hook (credited correctly: Griffith 1928 found the transforming principle; Avery 1944 and Hershey–Chase 1952 showed it is DNA); promoter and TATA box; recruitment; initiation, elongation and termination; several polymerases; DNA vs RNA and their sugars; mRNA, tRNA and rRNA; RNA processing on the real HBB gene (cap, tail, spliceosome, lariats, alternative splicing, export); prokaryotes; translation initiation by scanning, P/A/E sites, the peptide bond (ribozyme), stop codon and release factor, recycling and the polysome.
   - **Part 2 (practical rehearsal), new:** one 3D micropipette, rotatable and zoomable by gesture: parts, mL and µL, the indicator, the range, and forward, reverse and repeat modes with liquid moving in and out of the tip.
+  - **Live P200.** The stage now draws the pipette from Codex's live presenter values (integration/journey-rooms-38): plunger stops, mode, volume with a separate tenths window (020 + .2, 021 + .0), and liquid that follows the plunger. Nothing scripted moves the instrument once the presenter is connected. Codex's Part 2 test and an end-to-end presenter run pass; a real camera and display are still to be tried.
   - An audit of what PR #8 already covered came first; only the gaps were built. Review and judgement items: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#two-part-lesson-new-for-thomas-to-retest).
 
 - **Integration (PR #7) is merged into `main`.** Codex connected presenter controls to the 21-stop journey and added optional private phone answering.
@@ -63,7 +64,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
-- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The 38-stop question version and the 72-stop two-part version are not yet measured (this Mac was on battery, where Chrome caps at 30 fps); re-run on mains power.
+- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). Re-measured on mains power on 17 December at 4K adaptive: the 72-stop two-part version held 59.3–60.3 fps on every stop and transition (worst p95 18.3 ms; resolution steps down to 0.70, 1791×1007), including 60.0–60.1 fps at the Part 2 stops with live pipette state streaming in; the 38-stop version of PR #8 held 58.9–60.2 fps (worst p95 18.1 ms).
 - **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
   - **The cause.**
     - A held key auto-repeats.

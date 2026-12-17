@@ -105,6 +105,7 @@ function governor(dt) {
   }
 }
 
+const PIPETTE_OFF = CHAPTERS.find((c) => c.world === 'pipette').off;
 let time = 0;
 function frame(dt) {
   director.tick(dt);
@@ -114,6 +115,8 @@ function frame(dt) {
   if (!director.frozen) time += dt * (1 - stillness(S));
   const user = director.viewFor(time);
 
+  // the live instrument answers in real time, even while the scene is frozen (no-op until the presenter sends it)
+  worlds.pipette.tick(dt, L - PIPETTE_OFF);
   const { A, B, LA, LB, mix } = worldsAt(L);
   if (mix < 0.999) A.update(time, LA, user);
   if (mix > 0.001 && B !== A) B.update(time, LB, user);
@@ -176,9 +179,11 @@ window.presentation = {
     // +pitch tips the front down (= camera rises), +y moves content down the screen.
     director.setTarget({ az: -(st.yaw ?? 0), pol: st.pitch ?? 0, zoom: st.scale ?? 1, panX: st.x ?? 0, panY: -(st.y ?? 0) });
     director.setFrozen(!!st.frozen);
+    // Part 2: the presenter's live instrument {mode, plunger, volumeUL, ...}; from then on it drives the pipette
+    if (st.pipette) worlds.pipette.setLive(st.pipette);
   },
   renderInfo: () => ({ width: renderer.domElement.width, height: renderer.domElement.height, scale: renderScale }),
-  state: () => ({ stop: director.stop, id: STOPS[director.stop].id, name: STOPS[director.stop].name, question: !!STOPS[director.stop].question, reveal: !!STOPS[director.stop].reveal, qid: STOPS[director.stop].qid, s: director.s, transitioning: director.transitioning, frozen: director.frozen }),
+  state: () => ({ stop: director.stop, id: STOPS[director.stop].id, name: STOPS[director.stop].name, question: !!STOPS[director.stop].question, reveal: !!STOPS[director.stop].reveal, qid: STOPS[director.stop].qid, s: director.s, transitioning: director.transitioning, frozen: director.frozen, pipette: worlds.pipette.live() }),
 };
 
 // ---------------------------------------------------------------- keyboard / mouse backup

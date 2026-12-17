@@ -59,7 +59,7 @@ cd visual && npm run serve      # then open http://127.0.0.1:8080/ on the big sc
 - **Questions file:** `npm run test:questions`, 9 of 9 passed.
 - **Advance test:** all passed across the 72 stops; see [the results below](#advance-test-72-stops).
 - **Stills:** all 72 stops at 1080p and 4K, plus 46 in-between frames (the new ones show the Griffith transformation, recruitment, the polymerase trail, splicing, the release factor cutting the chain, the subunits splitting, the volume dial and liquid moving in each pipette mode). All were reviewed in four rounds of contact sheets; labels were moved wherever they clipped or overlapped.
-- **Performance: not measured on this branch.** This Mac stayed on battery for the whole session (Chrome caps at 30 fps on battery, so a run would say nothing). The new worlds are light, and each is only drawn during its own chapter. **Run `npm run capture:perf` on mains power before the lesson.**
+- **Performance (mains power, 17 December, `npm run capture:perf` at 4K adaptive, all 72 stops and 71 transitions):** 59.3–60.3 fps average on every stop and transition; worst p95 frame 18.3 ms. Internal resolution started at 2252×1267 (scale 0.88) and stepped down twice, on the way into the Q-A3 reveal (to 0.77) and into the Q-B6 reveal (to 0.70, the floor, 1791×1007); each step costs one long frame (86.9 ms and 50.7 ms). Other single frames were at most 51.9 ms. All of Part 2 held 59.8–60.2 fps. With live pipette state streaming in (plunger cycling every 0.45 s, volume nudged), every Part 2 stop held 60.0–60.1 fps, worst frame 21.1 ms.
 - **Root `npm test`** still fails in `tests/journey.test.js`, as on PR #8, until Codex updates the room for the new stops.
 
 ### Advance test (72 stops)
@@ -81,6 +81,44 @@ cd visual && npm run serve      # then open http://127.0.0.1:8080/ on the big sc
 5. **Alternative splicing** uses a general four-exon example, and the caption says β-globin itself is spliced one way. Is that clear enough?
 6. **Length.** 72 stops instead of 38. Without talking, the forward run is 4 min 19 s of motion (Part 1: 3 min 21 s; Part 2: 58 s), before any talking or answering time. Is the pace right for one lesson, or should Part 2 be shown separately?
 7. **Two titles read "Elongation"**, one for transcription (stop 31) and one for translation (stop 57); each subtitle says which. Keep, or prefix them?
+
+## Live P200: Thomas's gestures drive the pipette (new, for retest)
+
+**Same branch, `phase2/two-part-lesson`. Not merged; waits for Thomas's retest.** Codex's presenter (integration/journey-rooms-38, commit 4fabd1f) sends the instrument at every Part 2 stop as `state.pipette` = `{mode, plunger, volumeUL, indicator, tenths}`. The stage now draws the pipette from those values. **Once the presenter has sent them, nothing scripted moves the instrument.** Only the page opened on its own still plays the scripted demonstration.
+
+| Live value | On the stage |
+|---|---|
+| `plunger` 0, 1, 2 | The button eases down to rest, the first stop or the second stop (about 0.2 s, no jumps); the gauge beside the nozzle shows the same depth. |
+| `volumeUL` (20.0–200.0, 0.2 steps) | The three wheels roll to hundreds, tens and ones; the **tenths** roll in their own small window below (red digits, decimal point), each wheel the shorter way round. The knob turns with the volume. 20.2 µL reads **020 + .2**; 21.0 µL reads **021 + .0**. |
+| `mode` | The demonstration titles, plunger instructions and stop labels follow it (Forward / Reverse / Repeat), and so do the tubes: glycerol for reverse, the four small tubes for repeat. A mode change fits a fresh tip; the spent one falls with whatever is left in it. |
+| Liquid | Not scripted: it follows the plunger's travel. Released in the source, the tip draws in what the stroke displaces (first stop = the set volume; past it, 30 % extra; in repeat mode one fill holds up to four aliquots, at most 200 µL plus the extra). Pressed at the destination, it pushes liquid out into the tube. Both levels change with it, and the labels give the amounts. |
+
+- **Out-of-range settings are refused by the presenter** and never reach the stage; the stage also ignores any malformed or out-of-range value and keeps the last good one.
+- **Where the tip is** (source or destination) still comes from the stop, so the journey, camera and one-input-one-stop are unchanged. Going back from a destination to a source fits a fresh tip, as in the lab.
+- The instrument runs on real time, so it keeps answering while the scene is frozen.
+- **Part 1, navigation and the questions are untouched.** Questions still come only from `visual/content/questions.json`.
+
+**Checks (17 December, M4, headless Chrome with the Metal GPU):**
+
+- **Codex's own test** `node --env-file=.env.parts tests/parts.js` against this draft, on Codex's 4fabd1f and again on 341bbe4: PASS. 72 stops; Part 2 at 62; rotate, zoom, modes, volume and plunger delivered; no external requests or page errors.
+- **End to end through Codex's presenter** (start:parts setup, real stage popup at 1920×1080, synthetic hand landmarks through the real gesture pipeline):
+  - **Rehearse P200 controls** (stage closed): rest, first and second stop; all three modes; 20.2 µL shows 020 + .2; 21.0 µL shows 021 + .0; 250 and 19.8 µL refused, still 21.0 µL.
+  - **On the stage:** gesture rotate and zoom (yaw 1.08, scale 1.23); the gesture plunger reached the first and second stop; 20.2 and 21.0 µL on the indicator; 250 µL refused and the stage stayed at 021 + .0.
+  - **Forward** at 100 µL: 100.0 µL drawn, all 100.0 µL delivered, blow-out with an empty tip.
+  - **Reverse:** 130.0 µL drawn, 100.0 µL delivered, 30.0 µL residue.
+  - **Repeat** at 25 µL: one fill of 107.5 µL, four 25.0 µL aliquots, 7.5 µL residue. Switching modes at a stop moved the tip and fitted a fresh one.
+  - No external requests and no page errors.
+- `npm run test:questions` 9 of 9; `npm run test:advance --quick` all passed after the change.
+- **Frame rate, live:** 60.0–60.1 fps at all 11 Part 2 stops at 4K adaptive while the plunger cycled through both stops every 0.45 s and the volume moved; worst single frame 21.1 ms.
+- **Not tested:** a real camera and hands, the real extended display, and Friday voice commands driving the plunger (Codex's tests cover those on the presenter side).
+
+**Stills** (stage, 1920×1080): [rotated and zoomed](live-pipette/02-rotated-zoomed.jpg) · [gesture: first stop](live-pipette/03-gesture-first-stop.jpg) · [gesture: second stop](live-pipette/04-gesture-second-stop.jpg) · [020 + .2](live-pipette/05-units-020-.2.jpg) · [021 + .0](live-pipette/06-units-021-.0.jpg) · [250 refused, still 021 + .0](live-pipette/07-units-250-refused.jpg) · [forward: drawn](live-pipette/09-forward-aspirated.jpg) · [forward: first stop](live-pipette/10-forward-first-stop.jpg) · [forward: blow-out](live-pipette/11-forward-blow-out.jpg) · [reverse: drawn](live-pipette/12-reverse-aspirated.jpg) · [reverse: residue](live-pipette/13-reverse-residue.jpg) · [repeat: one fill](live-pipette/14-repeat-one-fill.jpg) · [repeat: four aliquots](live-pipette/15-repeat-four-aliquots.jpg) · [mode switched at a stop](live-pipette/16-switched-to-reverse.jpg) · [presenter: rehearsal refusing 19.8 µL](live-pipette/presenter-rehearsal-refused.png)
+
+**Needs your judgement (live P200):**
+
+1. **The extra past the first stop** is drawn as 30 % of the set volume, so the reverse-mode residue is easy to see. Real pipettes vary; is that acceptable for teaching?
+2. **Repeat mode, live:** one fill (second stop, release) holds up to four aliquots, then each press to the first stop delivers one aliquot and moves to the next tube. This is still the repeater interpretation from your spec; see item 1 of the two-part judgement list.
+3. **The tenths window** sits under the ones digit, in red. Codex's presenter shows the same split (021 + .0).
 
 ## Stage advance (fix after Thomas's first review)
 
@@ -246,7 +284,7 @@ The positions come from our NG_059281.1 sequence. RNA polymerase then lands besi
 - **Secrecy in the browser** (new section 7 of the advance test): passed. `window.presentation.stops` holds student views only; at each of the 11 questions the card in the page has no marked option and no reveal line; on arrival at each reveal stop the event carries the key and the correct option lights.
 - **Fixes after the first review (Thomas, 17 December).** Q-B5's `context_en` now reads only "Template DNA strand (3' to 5'): TAGCCA"; the stage direction is gone, and the file check now refuses presenter notes in any text a phone shows. At the DNA stop, the pink octamer is labelled **Histone proteins** and **DNA wrapped around** points at the DNA wound round it (before, "Wrapped around histones" pointed at the pink core).
 - **Stills reviewed** at 720p and 1080p: every question and reveal card, the strands figures (Q-A3, Q-B5), the codon chart (Q-A5) and a mid-reveal frame.
-- **Performance: not measured on this version.** The perf run happened with the Mac on battery at 6 %, where Chrome caps at 30 fps (every stop read exactly 30.0, including the simplest), so it says nothing about the GPU. The scenes are unchanged from the 33-stop version, which held 60 fps at 4K adaptive on every new stop. The cards are HTML; the codon chart adds about 130 small text elements, shown only at Q-A5. **Re-run `npm run capture:perf` on mains power with other apps closed before the lesson.**
+- **Performance (re-run on mains power, 17 December, `npm run capture:perf` at 4K adaptive, all 38 stops and 37 transitions of PR #8):** 58.9–60.2 fps average on every stop and transition; worst p95 frame 18.1 ms. Internal resolution started at scale 0.88 and stepped to 0.77 on the way into the Q-A1 reveal and to 0.70 (the floor, 1791×1007) on the way out of it; the longest single frames were 66.0 ms and 113.5 ms on those two steps, otherwise at most 50.5 ms. (The earlier run on battery at 6 % read a flat 30 fps and is replaced.)
 
 **Needs your judgement (questions):**
 
