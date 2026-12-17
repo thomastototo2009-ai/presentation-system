@@ -131,6 +131,9 @@ if (want('reverse')) {
   else fail(`reverse: mid ${JSON.stringify(mid)}, landed ${st.stop}, max ${tr.max.toFixed(2)}`);
 }
 
+// one live scene at a time: the keyboard page is done, so close it before the applyState page opens
+await page.close();
+
 if (want('apply')) {
   console.log('5. applyState (Phase 1 hand-off): each single stage change animates only to that adjacent stop');
   const p2 = await openPage('input=none');
@@ -163,6 +166,7 @@ if (want('apply')) {
   const st = await state(p2), tr = await trace(p2);
   if (st.stop === 8 && tr.min >= 7 - 1e-6) pass(`jump cut to stop 8 (stage 8) and flew 8 -> 9 only (s range ${tr.min.toFixed(2)}–${tr.max.toFixed(2)})`);
   else fail(`jump: landed ${st.stop + 1}, s range ${tr.min.toFixed(2)}–${tr.max.toFixed(2)}`);
+  await p2.close();
 }
 
 if (want('secrecy')) {

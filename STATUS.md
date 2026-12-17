@@ -11,7 +11,7 @@ Updated 17 December 2026
   - In the room test, all gestures were detected.
   - To reset between gestures, Thomas opens both hands until the status shows **Idle**.
 - **Phase 2 full journey approved and merged.** Thomas approved the visual direction (PR #2) and then the full 21-stop journey, which was merged into `main` through [PR #6](https://github.com/thomastototo2009-ai/presentation-system/pull/6).
-- **The approved question set is built, awaiting Thomas's retest.** It is on branch `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)), unmerged. The journey now has 38 stops.
+- **The approved question set is built, awaiting Thomas's retest.** It is on branch `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)), unmerged. PR #8 introduced the 38-stop version before the two-part expansion.
   - Thomas approved all 11 questions (Q-A1 to Q-A5, Q-B1 to Q-B6). Every one is multiple choice: the picture freezes, the card shows options A–D, and **next** reveals the correct option and its reveal line.
   - **One shared file is the single source of truth:** `visual/content/questions.json`, read through `visual/content/questions.mjs`. Phones get `studentView` (no key); `revealView` is released only at the reveal stop.
   - Two fixes from Thomas's first review: Q-B5's phone text no longer carries a stage direction, and the DNA stop now labels the pink core "Histone proteins" and points "DNA wrapped around" at the DNA.
@@ -21,17 +21,16 @@ Updated 17 December 2026
   - Review: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#questions-approved-set-for-retest).
   - **Stage-advance fix (merged in PR #6).** One input moves exactly one stop and holds there. Thomas retested and confirmed it.
 
-- **Integration.** PR #7 remains the 21-stop baseline on main. The unmerged follow-up `integration/journey-rooms-38` is based on PR #8 at `905ced5`. All 38 stops now use the same controls. The visual owns every card and figure. The presenter adds a QR invitation, shows vote counts privately and supports optional local background music. No audio is included.
-- **Two-part controls.** The stop cap follows the scene list. The read-only preview found 61 Part 1 and 11 Part 2 stops. Pipette rotation and zoom work on the draft camera. Thomas approved the open-left-palm and descending-right-pinch gesture. Mode, plunger and P200 volume reach the stage API. Claude’s draft still uses scripted instrument values. The presenter supports private rehearsal, a separate tenths display, a decimal readout and range refusal.
-- **Local checks.** Root tests passed 35/35. Local Vosk recognised 120/120 synthetic commands with no false triggers in two minutes of mixed teaching speech. The local MP3 loop, fades and ducking passed muted browser checks. On both the 38-stop build and the 72-stop preview, the Worker counted 132 votes from 12 simulated students across 11 questions and rejected all 121 duplicates per run. Rejoins, hands-up fallback and reveal privacy passed. See `INTEGRATION.md` for limits and timing. The close-retry and reveal distribution tests passed on both builds.
+- **Two-part integration.** The integration branch includes PR #8 and PR #9. Main remains unchanged. The default journey follows all 72 stops in the scene list. The final Part 1 stop holds for the break. One advance enters the first Part 2 stop.
+- **Approved visuals.** Thomas approved one lesson with a break, the repeater-style demonstration, 30% reverse residue and a red tenths window. Claude’s visual files remain unchanged.
+- **Live P200.** The scene consumes the presenter’s mode, plunger and volume in `applyState`. The controls include the approved open left palm with a descending right pinch, Friday modes, keyboard and mouse. Whole microlitres and tenths have separate windows.
 - **Cloud room live.** Thomas approved deployment on 17 December 2026. The Worker, Durable Object and student page are live. The Mac integration presenter is configured through ignored local settings. A real QR scan and answer over Thomas’s phone hotspot reached the presenter. Final counts appeared on the stage only at reveal. Closing removed the room. The public code-entry test verified host permissions, duplicate rejection, reload recovery and the phone reveal. A second physical test measured 1.75 s from opening the link to joining and about 0.35 s from tapping an answer to the presenter update. Thomas confirmed the Mac used a separate internet connection, the phone used cellular data with Wi-Fi off, and the phone showed C and the explanation. See `INTEGRATION.md` for timing and test conditions.
 
 ## Next actions
 
-1. Claude connects the live `state.pipette` values documented in `INTEGRATION.md` to the instrument animation. Repeat the read-only preview checks against that revision.
-2. Thomas retests on extended displays. Check the P200 controls, questions, reveals, real gestures, Friday commands with music, physical Wi-Fi-off cold start and two minutes of natural teaching. Record accidental moves, tracking rate and any stutter, especially near stops 35–36.
-3. Check scanning from the back row with several phones. Interrupt connectivity and verify hands-up fallback and recovery.
-4. Keep the integration branch and PR #8 unmerged until Thomas retests and approves.
+1. Thomas retests the integrated build on extended displays with the physical camera and microphone, local music and a Wi-Fi-off cold start. Test the break and P200 controls. See `INTEGRATION.md`.
+2. Check the QR from the back row on several phones, including reconnect and hands-up fallback.
+3. Leave main unchanged. Thomas owns the merge after the physical retest.
 
 ## Phase 1 evidence
 
@@ -56,7 +55,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
-- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The latest integrated 38-stop run averaged 60.0 browser frames/s in headless Chrome with simulated devices. Confirm on the physical setup.
+- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). Re-measured on mains power on 17 December at 4K adaptive: the 72-stop two-part version held 59.3–60.3 fps on every stop and transition (worst p95 18.3 ms; resolution steps down to 0.70, 1791×1007), including 60.0–60.1 fps at the Part 2 stops with live pipette state streaming in; the 38-stop version of PR #8 held 58.9–60.2 fps (worst p95 18.1 ms).
 - **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
   - **The cause.**
     - A held key auto-repeats.

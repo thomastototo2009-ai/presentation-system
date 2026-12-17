@@ -4,12 +4,17 @@
 //   10      Base pairs at the start codon (coding ATG GTG / template TAC CAC)
 //   10-10.25 transcription factors bind the promoter at its real boxes (CACCC -88, CCAAT -74,
 //           TATA -29 relative to the transcription start)
-//   10.28-11 RNA polymerase lands at the transcription start and copies the gene into mRNA
-//   10.7    mid-transcription checkpoint
+//   10.29   Promoter and TATA box (TATA-binding protein on the TATA box)
+//   10.32-10.45 the factors recruit RNA polymerase and position it at the transcription start
+//   10.45   Initiation: the DNA opens; 10.45-10.95 elongation (copying)
+//   10.7    mid-transcription checkpoint; 10.85 Elongation
 //   11      Transcription: U replaces T
-//   11-12   transcript released; the mRNA travels to a nuclear pore and threads through
+//   11.12   Many polymerases: two more follow the first along the gene, each with its own RNA
+//   11.3    Termination: the transcript is released and the polymerase lets go of the DNA
+//   11.3-12 (after the RNA chapter, rnaWorld) the mRNA travels to a nuclear pore and threads through
 //   12      mRNA leaves the nucleus
-//   12-13   ribosome subunits assemble on the mRNA at the start codon AUG
+//   12.28-12.6 the small subunit, carrying the initiator tRNA, binds and the mRNA scans to AUG
+//   12.62   Translation begins; 12.66-12.92 the large subunit joins
 //   13      Ribosome (initiator tRNA carrying Met in the P site)
 //   13-14   seven elongation cycles: tRNAs deliver Val His Leu Thr Pro Glu Glu
 //   14      Translation
@@ -352,10 +357,34 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     const copy = smoother(range(L, 10.45, 10.95)) + range(L, 11.05, 11.5) * 4;
     return TSS + 2 + copy * (POL_END - TSS - 2);
   }
+  // two more polymerases behind the first (static: they stand for 'many copies at once'),
+  // each with an RNA as long as the stretch it has already copied
+  const trailMat = moleculeMaterial(NANO_COLORS.polymerase, { rim: '#fff0c8', env: 0.6, glassMin: 0.08 });
+  const trailRnaMat = new THREE.MeshPhysicalMaterial({ color: '#ffb3dc', roughness: 0.35, clearcoat: 0.6, emissive: '#7a2a5c', emissiveIntensity: 0.3, transparent: true });
+  const TRAIL = [TSS + 28, TSS + 80].map((at) => {
+    posePolymerase(at);
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(polGeo, trailMat));
+    const len = Math.min(EXIT_LEN, (at - TSS) * RISE * 1.05 + 30);
+    const pts = Array.from({ length: 16 }, (_, k) => exitLocal.getPointAt(((k / 15) * len) / EXIT_LEN));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 4.2, 8), trailRnaMat));
+    g.quaternion.copy(pol.quaternion);
+    g.renderOrder = 3;
+    scene.add(g);
+    return { g, pos: pol.position.clone(), at };
+  });
   posePolymerase(actAt(10.7));
   const polMid = pol.position.clone();
   posePolymerase(POL_END);
   const polStop = pol.position.clone();
+  posePolymerase(actAt(10.85));
+  const polMid2 = pol.position.clone();
+  posePolymerase(TSS + 2);
+  const polStart = pol.position.clone();
+  posePolymerase(Math.min(actAt(11.3), NBP - 4));
+  const polEnd = pol.position.clone();
+  const tataC = bpCentre(TSS - 29);
+  const geneRun = bpCentre(TSS + 90);
   const promoterC = bpCentre(TSS - 42);
   const exitStop = polToWorld(PA.rnaExit);
   const riboC = riboToWorld([0, 60, 0]);
@@ -365,13 +394,19 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     { L: 9, stop: true, pos: dnaStopPos, tgt: dnaStopTgt.clone() },
     { L: 10, stop: true, pos: atgC.clone().addScaledVector(side, 118), tgt: atgC.clone().addScaledVector(fA.T, -2) },
     { L: 10.25, stop: true, pos: promoterC.clone().add(new THREE.Vector3(-150, 210, 640)), tgt: promoterC.clone().add(new THREE.Vector3(10, 120, 0)) },
+    { L: 10.29, stop: true, pos: tataC.clone().add(new THREE.Vector3(-170, 150, 560)), tgt: tataC.clone().add(new THREE.Vector3(-40, -40, 0)) },
+    { L: 10.45, stop: true, pos: polStart.clone().add(new THREE.Vector3(-260, 220, 700)), tgt: polStart.clone().add(new THREE.Vector3(-110, 60, 0)) },
     { L: 10.7, stop: true, pos: polMid.clone().add(new THREE.Vector3(-210, 230, 720)), tgt: polMid.clone().add(new THREE.Vector3(-60, 90, 0)) },
+    { L: 10.85, stop: true, pos: polMid2.clone().add(new THREE.Vector3(-120, 200, 560)), tgt: polMid2.clone().add(new THREE.Vector3(-50, 70, 0)) },
     { L: 11, stop: true, pos: polStop.clone().add(new THREE.Vector3(-230, 250, 780)), tgt: polStop.clone().add(new THREE.Vector3(-70, 95, 0)) },
+    { L: 11.12, stop: true, pos: geneRun.clone().add(new THREE.Vector3(-150, 520, 1500)), tgt: geneRun.clone().add(new THREE.Vector3(0, 140, 0)) },
+    { L: 11.3, stop: true, pos: polEnd.clone().add(new THREE.Vector3(-380, 380, 1650)), tgt: polEnd.clone().add(new THREE.Vector3(-60, 200, 0)) },
     { L: 11.4, pos: PORE.clone().add(new THREE.Vector3(-250, -1100, 900)), tgt: PORE.clone().add(new THREE.Vector3(0, -300, 0)) },
     { L: 11.65, pos: PORE.clone().add(new THREE.Vector3(60, -380, 60)), tgt: PORE.clone().add(new THREE.Vector3(0, 400, 0)) },
     { L: 11.8, pos: PORE.clone().add(new THREE.Vector3(80, 260, 80)), tgt: PORE.clone().add(new THREE.Vector3(0, 900, 0)) },
     { L: 12, stop: true, pos: PORE.clone().add(new THREE.Vector3(-1450, 1000, 1900)), tgt: PORE.clone().add(new THREE.Vector3(80, 160, 0)) },
-    { L: 12.5, pos: riboC.clone().add(new THREE.Vector3(-700, 200, 1300)), tgt: riboC.clone().add(new THREE.Vector3(-120, -60, 0)) },
+    { L: 12.4, pos: riboC.clone().add(new THREE.Vector3(-700, 200, 1300)), tgt: riboC.clone().add(new THREE.Vector3(-120, -60, 0)) },
+    { L: 12.62, stop: true, pos: riboToWorld([-40, 170, 1000]), tgt: riboToWorld([0, 70, 0]) },
     { L: 13, stop: true, pos: riboToWorld([40, 120, 560]), tgt: riboToWorld([10, 52, 0]) },
     { L: 14, stop: true, pos: riboToWorld([-120, 260, 640]), tgt: riboToWorld([10, 80, -30]) },
     { L: 14.6, pos: riboToWorld([-160, 420, 860]), tgt: riboToWorld([0, 150, -60]) },
@@ -404,15 +439,26 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     }
 
     // ---- transcription: polymerase lands at the TSS, then copies TSS -> POL_END
-    const polIn = smooth(range(L, 10.28, 10.45));
-    const actNow = L < 10.28 ? -100 : actAt(L);
+    const polIn = smoother(range(L, 10.31, 10.45));
+    const actNow = L < 10.31 ? -100 : actAt(L);
     pol.visible = polIn > 0.002 && L < 11.6;
     if (pol.visible) {
       posePolymerase(Math.min(actNow, NBP - 4));
-      pol.scale.setScalar(lerp(0.6, 1, smooth(polIn)));
-      const polFade = polIn * (1 - smooth(range(L, 11.2, 11.5)));
+      // recruited: it comes down onto the factors at the promoter; at the end it lets go
+      pol.position.add(tmp.set(-40, 260, 120).multiplyScalar(1 - polIn)).add(tmp.set(40, 230, 90).multiplyScalar(smoother(range(L, 11.2, 11.34))));
+      pol.scale.setScalar(lerp(0.7, 1, smooth(polIn)));
+      const polFade = polIn * (1 - smooth(range(L, 11.3, 11.5)));
       setMaterialFade(polMat, lerp(0.15, 0.55, smooth(range(L, 10.5, 10.9))), polFade);
     }
+    // ---- other polymerases following the first along the gene (many copies at once)
+    const many = smoother(range(L, 11.0, 11.11)) * (1 - smooth(range(L, 11.17, 11.25)));
+    for (const o of TRAIL) {
+      o.g.visible = many > 0.002;
+      if (!o.g.visible) continue;
+      o.g.position.copy(o.pos).add(tmp.set(-40, 260, 120).multiplyScalar(1 - many));
+    }
+    setMaterialFade(trailMat, 0.15, many);
+    trailRnaMat.opacity = many;
     // update the bubble region only when it moved
     if (Math.abs(actNow - lastAct) > 1e-3) {
       const lo = Math.max(0, Math.floor(Math.min(actNow, lastAct) - 14)), hi = Math.min(NBP - 1, Math.ceil(Math.max(actNow, lastAct) + 6));
@@ -425,14 +471,14 @@ export function createNanoWorld({ nano, envTex, aspect }) {
 
     // ---- mRNA
     const made = L < 10.45 ? 0 : Math.max(0, Math.floor(actNow - TSS)); // nucleotides synthesised so far
-    const release = smooth(range(L, 11.2, 11.55));
+    const release = smooth(range(L, 11.16, 11.3));
     // after release the 5' end travels the export path: through the pore (12), then until AUG
     // sits in the ribosome's P site (13), then three nucleotides per codon read (13 -> 14)
     const codonsRead = translationCodons(L);
     const headPore = PORE_ARC + 330;
     const headRibo = S_P + CDS0 * RISE;
     let head = lerp(600, headPore, smooth(range(L, 11.35, 12)));
-    head = lerp(head, headRibo, smoother(range(L, 12.05, 12.85)));
+    head = lerp(head, headRibo, smoother(range(L, 12.05, 12.58)));
     head += codonsRead * 3 * RISE;
     const nShow = release > 0 ? NRNA : Math.min(NRNA, made);
     rna.visible = nShow > 0 && L < 14.7;
@@ -487,7 +533,7 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     }
 
     // ---- envelope + pore
-    const nucOut = smooth(range(L, 11.2, 11.6)) * (1 - smooth(range(L, 12.5, 12.9)));
+    const nucOut = smooth(range(L, 11.2, 11.6)) * (1 - smooth(range(L, 12.25, 12.5)));
     envelope.visible = npc.visible = nucOut > 0.002;
     envelope.material.opacity = nucOut * 0.92;
     envelope.material.depthWrite = nucOut > 0.98;
@@ -495,14 +541,15 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     chainMat.opacity = 1 - smooth(range(L, 14.3, 14.6));
 
     // ---- ribosome assembly and translation
-    const ribIn = smooth(range(L, 12.3, 12.85));
+    const ribIn = smooth(range(L, 12.22, 12.5));
     ribo.visible = ribIn > 0.002;
     if (ribo.visible) {
-      ssuHolder.position.set(0, lerp(-420, 0, smoother(range(L, 12.3, 12.75))), lerp(140, 0, smoother(range(L, 12.3, 12.75))));
-      lsuHolder.position.set(0, lerp(520, 0, smoother(range(L, 12.45, 12.9))), lerp(-160, 0, smoother(range(L, 12.45, 12.9))));
-      const glass = lerp(0.0, 0.62, smooth(range(L, 12.7, 13)));
+      const ssuIn = smoother(range(L, 12.22, 12.5)), lsuIn = smoother(range(L, 12.66, 12.92));
+      ssuHolder.position.set(0, lerp(-420, 0, ssuIn), lerp(140, 0, ssuIn));
+      lsuHolder.position.set(0, lerp(250, 0, lsuIn), lerp(-60, 0, lsuIn));
+      const glass = lerp(0.0, 0.62, smooth(range(L, 12.45, 12.75)));
       setMaterialFade(ssuMat, glass, ribIn * (1 - smooth(range(L, 14.35, 14.6))));
-      setMaterialFade(lsuMat, glass, ribIn * (1 - smooth(range(L, 14.35, 14.6))));
+      setMaterialFade(lsuMat, lerp(0.25, glass, lsuIn), smooth(range(L, 12.45, 12.62)) * (1 - smooth(range(L, 14.35, 14.6))));
       placeTrnas(L);
     }
     moteMat.uniforms.uA.value = 1;
@@ -529,13 +576,13 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     const p = translationCodons(L);
     const c = Math.floor(p), f = p - c; // during cycle c the tRNA for codon c+1 arrives
     const arrive = smooth(range(f, 0, 0.42)), trans = smoother(range(f, 0.6, 1));
-    const ribIn = smooth(range(L, 12.55, 12.95));
+    const ribIn = smooth(range(L, 12.22, 12.5)); // the initiator tRNA arrives with the small subunit
     const slots = [];
     // initiator (codon 0) and the tRNAs for codons 1..7
     for (let k = 0; k <= Math.min(7, c + 1); k++) {
       let pos, vis = 1;
       const age = c - k; // cycles since this tRNA's codon was in the A site
-      if (k === 0 && p < 1e-6) { pos = SITE.P.clone(); vis = ribIn; }
+      if (k === 0 && p < 1e-6) { pos = SITE.P.clone().add(ssuHolder.position); vis = ribIn; }
       else if (age === -1) { pos = SITE.A.clone().add(new THREE.Vector3(60, 260, 160).multiplyScalar(1 - arrive)); vis = arrive; }
       else if (age === 0) { pos = SITE.A.clone().lerp(SITE.P, trans); }
       else if (age === 1) { pos = SITE.P.clone().lerp(SITE.E, trans); }
@@ -593,6 +640,19 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     if (name === 'codon') return riboToWorld([0, -4, 8]);
     if (name === 'trnaP') return riboToWorld([-20, 70, 0]);
     if (name === 'trnaA') return riboToWorld([RA.codon, 50, 0]);
+    if (name === 'promoter') return bpCentre(TSS - 60).clone().add(new THREE.Vector3(0, -14, 0));
+    if (name === 'tata') return bpCentre(TSS - 29).clone().add(new THREE.Vector3(0, -12, 0));
+    if (name === 'tbp') { const t = FACTORS[2]; return t.top.clone().applyQuaternion(t.mesh.quaternion).add(t.mesh.position); }
+    if (name === 'trail') return TRAIL[0].g.position.clone().add(new THREE.Vector3(0, 40, 0));
+    if (name === 'trailRna') return TRAIL[1].g.localToWorld(exitLocal.getPointAt(Math.min(1, ((TRAIL[1].at - TSS) * RISE * 0.8) / EXIT_LEN)));
+    if (name === 'rnaNew') { const k = Math.max(0, Math.floor(actAt(10.85) - TSS) - 12); return rnaMesh.P[k] ?? new THREE.Vector3(); }
+    if (name === 'released') return rnaMesh.P[Math.round(NRNA * 0.45)] ?? new THREE.Vector3();
+    if (name === 'ssu') return riboToWorld([-90, -60, 40]).add(ssuHolder.position.clone().applyQuaternion(ribo.quaternion));
+    if (name === 'lsu') return riboToWorld([80, 70, 0]).add(lsuHolder.position.clone().applyQuaternion(ribo.quaternion));
+    if (name === 'psite') return riboToWorld([RA.P[0], 30, 0]);
+    if (name === 'asite') return riboToWorld([RA.A[0] + 4, 36, 0]);
+    if (name === 'esite') return riboToWorld([RA.E[0] - 4, 30, 0]);
+    if (name === 'ptc') return riboToWorld(RA.ptc);
     if (name === 'chain') { const m = new THREE.Matrix4(); chain.getMatrixAt(0, m); return new THREE.Vector3().setFromMatrixPosition(m).applyQuaternion(ribo.quaternion).add(ribo.position); }
     return new THREE.Vector3();
   }

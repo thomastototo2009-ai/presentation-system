@@ -18,6 +18,8 @@ canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: 
 /* soft corner scrim so the title stays legible over busy structure */
 .title::before { content: ''; position: absolute; z-index: -1; left: -6.2vw; bottom: -9vh; width: 80vw; height: 38vh;
   background: radial-gradient(ellipse at 0% 100%, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.5) 38%, rgba(0, 0, 0, 0) 72%); pointer-events: none; }
+.title .eyebrow { font-size: 2vh; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: #8fd8ff; margin-bottom: 1.4vh; }
+.tag.warn { color: #ff6b74; }
 .title .t { font-size: 6.4vh; font-weight: 600; letter-spacing: -0.022em; line-height: 1.05; }
 .title .s { margin-top: 1.3vh; font-size: 2.5vh; font-weight: 400; color: var(--ink-soft); letter-spacing: 0.002em;
   text-shadow: 0 0 1vh rgba(0, 0, 0, 0.85); }
