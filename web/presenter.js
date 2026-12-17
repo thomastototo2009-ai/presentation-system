@@ -31,12 +31,23 @@ let state = initial,
   alive = 0
 let flight = 0,
   link = null,
-  roomOpen = false
+  roomOpen = false,
+  result = null
 function publish() {
-  if (!state.rehearsal) channel.postMessage({ state: projection(state), link, roomOpen })
+  if (!state.rehearsal)
+    channel.postMessage({
+      state: projection(state),
+      link,
+      roomOpen,
+      result:
+        !flight && current(state.stage).reveal && current(state.stage).qid === result?.code
+          ? result
+          : null,
+    })
 }
-const moveRoom = answering((url, open) => {
-  if (link === url && roomOpen === open) return
+const moveRoom = answering((url, open, final) => {
+  if (link === url && roomOpen === open && JSON.stringify(result) === JSON.stringify(final)) return
+  result = final
   roomOpen = open
   link = url
   publish()

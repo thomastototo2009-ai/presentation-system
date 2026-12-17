@@ -14,7 +14,7 @@ Work split: Muse (VM) coordinates and QA; Claude Code in VS Code leads visuals; 
 
 ## Integrated journey on macOS
 
-Use the integration worktree with Node.js 22.9+ and desktop Chrome. The prepared Mac worktree includes the packages and both local models. The optional [phone room](INTEGRATION.md) requires separate setup.
+Use the integration worktree with Node.js 22.9+ and desktop Chrome. The prepared Mac worktree includes the packages and both local models. The optional [phone room](INTEGRATION.md) is deployed and configured in Thomas’s integration worktree. A fresh checkout needs its own private configuration.
 
 **Fresh checkout only** — while connected, run `npm ci --ignore-scripts` and `npm run models`. The setup script verifies the original downloads by SHA-256 and repacks the Vosk ZIP. Retain `node_modules/` and `models/` for offline use. The Git repository alone does not include those binaries. See [credits](CREDITS.md).
 
@@ -39,7 +39,7 @@ Release the fist or drag shape to stop a drag. Release either pinch to stop zoom
 
 Wait for **In flight** to clear before advancing again. Repeating the same direction during a flight has no effect. The opposite direction returns to the origin. Each stop starts with a fresh view.
 
-Each of the 11 questions and its following reveal hold the model still. Both use the visual’s own card. Ask students to answer by phone or raise their hands for A–D. Advance once to reveal. Manual freeze still requires Resume. The audience sees options on questions and a QR invitation at the opening and questions when a room is live. Counts and response bars stay on the MacBook.
+Each of the 11 questions and its following reveal hold the model still. Both use the visual’s own card. Ask students to answer by phone or raise their hands for A–D. Advance once to reveal. Manual freeze still requires Resume. The audience sees options on questions and a QR invitation at the opening and questions when a room is live. Select **Open room** on the MacBook. Students scan the QR or enter the six-digit code on the public answer page. They need no name, app or classroom Wi-Fi. Live counts stay on the MacBook. On advance, confirmed final A–D counts replace the QR beside the correct answer. If there is no connection or no vote, teach from the local card and use hands up. Select **Close room** at the end and wait for **Room closed**. Leave the presenter open if it reports **Close pending**.
 
 **P200 controls** appear at Part 2 pipette stops. The 38-stop build has no Part 2 scene. With the stage closed, select **Rehearse P200 controls** to practise privately. End rehearsal to restore the lesson. The prepared worktree also supports `npm run start:parts` for a read-only preview of Claude’s changing scene. See INTEGRATION.md for current limitations.
 

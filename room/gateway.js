@@ -3,6 +3,8 @@ import backend, { Room as PlatformRoom } from './index.js'
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname
+    if (path === '/clock' && request.method === 'GET')
+      return Response.json(Date.now(), { headers: { 'Cache-Control': 'no-store' } })
     if (
       path === '/rooms' &&
       (!env.ROOM_SECRET || request.headers.get('Authorization') !== 'Bearer ' + env.ROOM_SECRET)

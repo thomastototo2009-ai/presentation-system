@@ -23,13 +23,14 @@ Updated 17 December 2026
 
 - **Integration.** PR #7 remains the 21-stop baseline on main. The unmerged follow-up `integration/journey-rooms-38` is based on PR #8 at `905ced5`. All 38 stops now use the same controls. The visual owns every card and figure. The presenter adds a QR invitation, shows vote counts privately and supports optional local background music. No audio is included.
 - **Two-part controls.** The stop cap follows the scene list. The read-only preview found 61 Part 1 and 11 Part 2 stops. Pipette rotation and zoom work on the draft camera. Thomas approved the open-left-palm and descending-right-pinch gesture. Mode, plunger and P200 volume reach the stage API. Claude’s draft still uses scripted instrument values. The presenter supports private rehearsal, a separate tenths display, a decimal readout and range refusal.
-- **Local checks.** Root tests passed 35/35. Local Vosk recognised 120/120 synthetic commands with no false triggers in two minutes of mixed teaching speech. The local MP3 loop, fades and ducking passed muted browser checks. On both the 38-stop build and the 72-stop preview, the Worker counted 132 votes from 12 simulated students across 11 questions and rejected all 121 duplicates per run. Rejoins, hands-up fallback and reveal privacy passed. See `INTEGRATION.md` for limits and timing. The cloud room has not been deployed.
+- **Local checks.** Root tests passed 35/35. Local Vosk recognised 120/120 synthetic commands with no false triggers in two minutes of mixed teaching speech. The local MP3 loop, fades and ducking passed muted browser checks. On both the 38-stop build and the 72-stop preview, the Worker counted 132 votes from 12 simulated students across 11 questions and rejected all 121 duplicates per run. Rejoins, hands-up fallback and reveal privacy passed. See `INTEGRATION.md` for limits and timing. The close-retry and reveal distribution tests passed on both builds.
+- **Cloud room live.** Thomas approved deployment on 17 December 2026. The Worker, Durable Object and student page are live. The Mac integration presenter is configured through ignored local settings. A real QR scan and answer over Thomas’s phone hotspot reached the presenter. Final counts appeared on the stage only at reveal. Closing removed the room. The public code-entry test verified host permissions, duplicate rejection, reload recovery and the phone reveal. See `INTEGRATION.md` for timing and test conditions.
 
 ## Next actions
 
 1. Claude connects the live `state.pipette` values documented in `INTEGRATION.md` to the instrument animation. Repeat the read-only preview checks against that revision.
 2. Thomas retests on extended displays. Check the P200 controls, questions, reveals, real gestures, Friday commands with music, physical Wi-Fi-off cold start and two minutes of natural teaching. Record accidental moves, tracking rate and any stutter, especially near stops 35–36.
-3. After cloud deployment approval, verify QR scanning and response times on mobile data, interrupt connectivity and check recovery.
+3. Retest from the back row on separate networks. Confirm the phone explanation, interrupt connectivity and verify hands-up fallback and recovery.
 4. Keep the integration branch and PR #8 unmerged until Thomas retests and approves.
 
 ## Phase 1 evidence

@@ -100,6 +100,10 @@ try {
   await presenter.getByText(/12 joined/).waitFor()
   assert.deepEqual(await api(null), [])
   await api(students[1], { type: 'sync', seq: 100, stageId: null, showAnswer: true, revealed: [] }, 403)
+  for (const type of ['stage_advance', 'reveal', 'room_close']) {
+    await api(students[0], { type }, 403)
+    await api(null, { type }, 403)
+  }
   const popup = presenter.waitForEvent('popup')
   // Step the same renderer deterministically between checkpoints.
   await presenter.evaluate(() => {
@@ -196,6 +200,8 @@ try {
     )
     await presenter.getByText('12 answered', { exact: true }).waitFor()
     timings.push(Date.now() - sent)
+    assert.equal(await stage.locator('#distribution').isVisible(), false)
+    assert.equal(await stage.textContent('#distribution'), '')
     assert.deepEqual(
       await presenter.locator('meter').evaluateAll((ms) => ms.map((m) => m.value)),
       [3, 3, 3, 3],
@@ -239,6 +245,7 @@ try {
       assert.equal(plain(await card.locator('.why').textContent()), q.reveal_en)
       await presenter.getByText(/Reconnecting/).waitFor()
       assert.equal(await stage.isVisible('#join'), false)
+      assert.equal(await stage.isVisible('#distribution'), false)
       assert.equal(await presenter.locator('#bars div').count(), 4)
       assert.equal(await phone.textContent('#why'), '')
       outage = false
@@ -259,7 +266,19 @@ try {
     assert.equal(plain(await card.locator('.why').textContent()), q.reveal_en)
     assert.equal(await card.locator('.correct .k').textContent(), 'ABCD'[q.correct_index])
     assert.equal(await stage.isVisible('#join'), false)
+    await stage.waitForSelector('#distribution')
+    assert.deepEqual(
+      await stage.locator('#distribution progress').evaluateAll((bars) => bars.map((b) => b.value)),
+      [3, 3, 3, 3],
+    )
     const after = await card.boundingBox()
+    const panel = await stage.locator('#distribution').boundingBox()
+    assert.ok(after.x + after.width <= panel.x, q.code + ' distribution overlap')
+    assert.ok(
+      panel.x + panel.width <= (await stage.evaluate(() => innerWidth)),
+      q.code + ' distribution clipped',
+    )
+    if (q.code === 'Q-A1') await stage.screenshot({ path: 'test-results/distribution.png' })
     assert.equal(after.x, bounds.x)
     assert.equal(after.width, bounds.width)
     assert.ok(
@@ -282,6 +301,7 @@ try {
   assert.doesNotMatch(JSON.stringify(wire), /aggregate|counts|presenterNotes|hostToken/)
   await presenter.click('#room')
   await phone.getByText(/Room closed/).waitFor()
+  assert.equal(await phone.evaluate((code) => localStorage.getItem('journey-' + code), roomCode), null)
   await api(students[0], undefined, 404)
   // Use a fresh room just before the last question. No votes while disconnected.
   const lastQuestion = stops.findLastIndex((s) => s.question) + 1
@@ -308,6 +328,7 @@ try {
   outage = false
   await phone.waitForFunction((line) => document.querySelector('#why').textContent === line, q.reveal_en)
   await presenter.getByText(/0 answered · voting closed/).waitFor()
+  assert.equal(await stage.isVisible('#distribution'), false)
   await advance(lastQuestion, 'p')
   await phone.getByText('Voting closed').waitFor()
   assert.equal(await phone.textContent('#why'), '')
@@ -318,8 +339,14 @@ try {
   await freshRoom()
   await phone.waitForFunction((line) => document.querySelector('#why').textContent === line, q.reveal_en)
   assert.equal(await phone.locator('section button:disabled').count(), 4)
+  outage = true
   await presenter.click('#room')
+  await presenter.getByText(/Close pending/).waitFor()
+  await advance(lastQuestion, 'p')
+  assert.equal(await stage.isVisible('#join'), false)
+  outage = false
   await phone.getByText(/Room closed/).waitFor()
+  await presenter.getByText(/Room closed · hands up/).waitFor()
   assert.deepEqual(errors, [])
   console.log('Concurrent submissions to presenter (ms)', timings)
   console.log(

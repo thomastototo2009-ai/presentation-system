@@ -2,6 +2,18 @@ const el = (selector) => document.querySelector(selector)
 const code = location.hash.slice(1)
 const path = '/rooms/' + code
 const key = 'journey-' + code
+// Only a timing-test QR opts in. Ordinary classroom joins send no timing data.
+const timed = new URLSearchParams(location.search).get('timing') === '1'
+let clock, joinedMs
+async function calibrate() {
+  for (let i = 0; i < 5; i++) {
+    const start = performance.now()
+    const server = await (await fetch('/clock', { cache: 'no-store' })).json()
+    const end = performance.now()
+    const rtt = end - start
+    if (!clock || rtt < clock.rtt) clock = { rtt, offset: server - (start + end) / 2 }
+  }
+}
 let id,
   revision = -1,
   socket,
@@ -47,6 +59,10 @@ function render(event) {
             ? 'Voting closed'
             : 'Choose one answer',
   )
+  if (timed && joinedMs === undefined) {
+    joinedMs = Math.round(performance.now())
+    calibrate().catch(() => {})
+  }
   el('section').replaceChildren(
     ...(q?.options_en ?? []).map((text, i) => {
       const button = document.createElement('button')
@@ -55,10 +71,14 @@ function render(event) {
       button.classList.toggle('selected', choice === i)
       button.classList.toggle('correct', q.correct_index === i)
       button.onclick = async () => {
+        const timing =
+          timed && clock
+            ? { joinedMs, tap: Math.round(performance.now() + clock.offset), rtt: Math.ceil(clock.rtt) }
+            : undefined
         for (const b of el('section').children) b.disabled = true
         status('Sending…')
         try {
-          const messages = await api({ type: 'answer', stageId: q.id, choice: i })
+          const messages = await api({ type: 'answer', stageId: q.id, choice: i, timing })
           messages.forEach(render)
         } catch {
           // Read back the authoritative choice even when the POST acknowledgement was lost.
@@ -113,6 +133,12 @@ async function connect() {
     } catch (error) {
       if (run !== active) return
       if ([404, 410, 409].includes(error.status)) {
+        if (error.status !== 409) {
+          try {
+            localStorage.removeItem(key)
+          } catch {}
+        }
+        el('h1').textContent = el('#context').textContent = el('#why').textContent = ''
         status(error.status === 409 ? 'Room full' : 'Room closed or unknown')
         el('section').replaceChildren()
         el('form').hidden = false

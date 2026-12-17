@@ -1,8 +1,29 @@
 const el = (id) => document.getElementById(id)
 const channel = new BroadcastChannel('stage-' + location.hash.slice(1))
 const send = (data) => channel.postMessage(data)
-let stage, link, shown
+let stage, link, shown, result
+function distribution() {
+  const panel = el('distribution')
+  const scene = window.presentation.state()
+  const counts = !scene.transitioning && scene.reveal && scene.qid === result?.code && result?.counts
+  panel.hidden = !counts
+  panel.replaceChildren()
+  if (!counts) return
+  const total = counts.reduce((a, b) => a + b, 0)
+  const title = document.createElement('strong')
+  title.textContent = total + (total === 1 ? ' response' : ' responses')
+  panel.append(title)
+  counts.forEach((count, i) => {
+    const row = document.createElement('div')
+    const bar = document.createElement('progress')
+    bar.max = total
+    bar.value = count
+    row.append('ABCD'[i], bar, String(count))
+    panel.append(row)
+  })
+}
 function overlay() {
+  distribution()
   const invite = stage === 1 || window.presentation.state().question ? link : null
   if (shown === invite) return
   shown = invite
@@ -66,10 +87,12 @@ try {
     const change = stage !== data.state.stage
     stage = data.state.stage
     link = data.link
+    result = data.result
     // Keep the card still when the QR disappears at reveal or during an outage.
     document.body.classList.toggle('withQR', data.roomOpen)
     window.presentation.applyState(data.state)
     if (window.presentation.state().transitioning) {
+      distribution()
       el('join').hidden = true
       shown = null
     } else if (change) arrived()

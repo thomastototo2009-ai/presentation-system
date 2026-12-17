@@ -20,7 +20,9 @@ async function request(path, token, msg, signal) {
 export function answering(showInvite) {
   let session,
     pollState = null,
-    creating = false
+    creating = false,
+    closing = null,
+    closeStatus = null
   const revealed = new Set()
   const toggle = el('room')
   function draw() {
@@ -28,16 +30,22 @@ export function answering(showInvite) {
     const q = pollState
     const stats = s?.stats
     const live = s?.online && s.synced === s.seq
-    showInvite(live ? s.link : null, !!s)
+    // Only send a final, matching snapshot to the audience, after host acknowledgement.
+    const result =
+      live && q?.reveal && stats.revealed && stats.stageId === q.id && stats.answered > 0
+        ? { code: q.code, counts: stats.counts }
+        : null
+    showInvite(live ? s.link : null, !!s, result)
     toggle.textContent = creating ? 'Opening…' : s ? 'Close room' : 'Open room'
-    toggle.disabled = creating
+    toggle.disabled = creating || !!closing
+    if (closing) toggle.textContent = 'Closing…'
     el('roomStatus').textContent = live
       ? 'Room ' + s.roomCode + ' · ' + stats.joined + ' joined'
       : s?.online
         ? 'Room ' + s.roomCode + ' · updating'
         : s
           ? 'Reconnecting · hands up'
-          : 'Hands up · offline'
+          : (closeStatus ?? 'Hands up · offline')
     el('votes').textContent = q
       ? live
         ? stats.answered + ' answered' + (stats.revealed ? ' · voting closed' : '')
@@ -110,20 +118,42 @@ export function answering(showInvite) {
     }
     s.writing = false
   }
-  function close() {
+  async function close() {
+    if (!session) return
     const s = session
-    if (!s) return
     session = null
+    closing = s
     s.abort.abort()
+    closeStatus = 'Closing room…'
     draw()
-    request(s.path, s.hostToken, { type: 'room_close', hostToken: s.hostToken }).catch(() => {})
+    // Keep only the host credential for retry. Never claim deletion during an outage.
+    let wait = 1000
+    while (closing === s) {
+      try {
+        await request(s.path, s.hostToken, { type: 'room_close' })
+        break
+      } catch (error) {
+        if ([404, 410].includes(error.status)) break
+        closeStatus = 'Close pending · retrying · keep presenter open'
+        draw()
+        await delay(wait)
+        wait = Math.min(15000, wait * 2)
+      }
+    }
+    closing = null
+    closeStatus = 'Room closed · hands up'
+    draw()
   }
-  addEventListener('pagehide', close)
+  addEventListener('pagehide', () => {
+    const s = session ?? closing
+    if (s) request(s.path, s.hostToken, { type: 'room_close' }).catch(() => {})
+  })
   addEventListener('offline', () => {
     if (session) failure(session, {})
   })
   toggle.onclick = async () => {
     if (session) return close()
+    closeStatus = null
     revealed.clear()
     if (pollState?.reveal) revealed.add(pollState.id)
     creating = true

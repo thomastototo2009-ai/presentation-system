@@ -11,7 +11,23 @@ export function apply(room, msg, credential) {
   }
   if (msg?.type === 'answer') {
     if (!room.active) core.fail(409, 'Question closed')
-    return core.apply(room, msg, credential)
+    core.apply(room, msg, credential)
+    // Optional timing for a single-person verification. Never accept free text or
+    // identities. These numbers have no bearing on authorisation or scoring.
+    delete room.timing
+    if (msg.timing && room.students.length === 1) {
+      const { joinedMs, tap, rtt } = msg.timing
+      if (
+        [joinedMs, tap, rtt].every(Number.isSafeInteger) &&
+        joinedMs >= 0 &&
+        joinedMs < 120000 &&
+        Math.abs(Date.now() - tap) < 30000 &&
+        rtt >= 0 &&
+        rtt < 5000
+      )
+        room.timing = { joinedMs, tap, rtt }
+    }
+    return
   }
   if (credential !== room.host) core.fail(403, 'Host required')
   if (msg?.type === 'room_close') return core.apply(room, msg, credential)
@@ -23,6 +39,7 @@ export function apply(room, msg, credential) {
   )
     core.fail(400, 'Expected checkpoint')
   if (msg.seq <= (room.seq ?? 0)) return
+  delete room.timing
   room.seq = msg.seq
   // Catch up even if the presenter passed a reveal while disconnected.
   // Only the final checkpoint can send an answer to phones.
@@ -61,7 +78,7 @@ export function snapshot(room, identity) {
       counts: [],
       answered: 0,
     }
-    return [{ ...stats, revealed: !!round?.revealed, seq: room.seq ?? 0 }]
+    return [{ ...stats, timing: room.timing, revealed: !!round?.revealed, seq: room.seq ?? 0 }]
   }
   if (!room.students.includes(identity)) return []
   const revealed = !!(visible && room.showAnswer && round.revealed)
