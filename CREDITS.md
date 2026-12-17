@@ -4,6 +4,7 @@ The integrated renderer uses the existing [visual asset register](visual/CREDITS
 
 | Component | Source | Licence |
 | --- | --- | --- |
+| Eleven approved question records and contexts | Thomas’s 17 December 2026 dataset in `questions/questions.json` | Supplied by Thomas. Q-B1 through Q-B6 adapt HHMI BioInteractive’s “DNA Transcription (Basic Detail)” for this lesson. The visual team credits the resource under CC BY-NC-SA 4.0 and assumes this covers its checkpoint questions. |
 | Three.js r187 and add-ons | [Existing vendored build](visual/vendor/three/) | [MIT](visual/vendor/three/LICENSE) |
 | qrcode-generator 1.4.4 by Kazuhiko Arase | [npm package](https://www.npmjs.com/package/qrcode-generator/v/1.4.4) | MIT, notice in qrcode.js |
 | Polling Worker and lesson contracts | Thomas’s private interactive-teaching-platform, feat/engineering at d72b58c, apps/worker and packages/contracts | Private project source. No public licence identified. Supplied separately by the owner and excluded from Git here. |

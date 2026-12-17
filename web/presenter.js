@@ -1,6 +1,7 @@
-import { current, projection } from './journey.js'
+import { record, records } from '../questions/records.js'
+import { current, projection, pollAt } from './journey.js'
 import { answering } from './room.js'
-import { initial, apply, keys } from './controls.js'
+import { initial, apply, keys, last } from './controls.js'
 import { Gestures } from './gestures.js'
 import { indicators } from './diagnostics.js'
 import { camera } from './camera.js'
@@ -23,22 +24,38 @@ let state = initial,
   alive = 0
 let flight = 0,
   link = null
+let poll = null
 function publish() {
-  channel.postMessage({ state: projection(state), link })
+  channel.postMessage({ state: projection(state), link, poll })
 }
 const moveRoom = answering((url) => {
   if (link === url) return
   link = url
   publish()
 })
+el('total').textContent = last
+const selector = el('questionSelect')
+for (const q of records) selector.add(new Option(q.code + ' · ' + q.stem_en, q.id))
+selector.onchange = () => {
+  if (!current(state.stage).code || flight || state.frozen) return
+  poll = { id: record(selector.value).id, reveal: false }
+  moveRoom(poll)
+  selector.blur()
+  render()
+  publish()
+}
 function render() {
   const stop = current(state.stage)
+  const asking = !!stop.code
+  el('questionPicker').hidden = !asking
+  selector.disabled = !!flight || state.frozen
+  if (asking) selector.value = poll.id
   el('number').textContent = String(state.stage).padStart(2, '0')
-  el('current').textContent = stop.question ?? stop.name
+  el('current').textContent = asking ? record(poll.id).stem_en : stop.name
   el('nextStop').textContent = current(state.stage + 1)
-    ? 'Next  ·  ' + current(state.stage + 1).name
+    ? 'Next  ·  ' + (asking ? 'Reveal and continue to ' : '') + current(state.stage + 1).name
     : 'End of journey'
-  el('flight').textContent = flight ? 'In flight' : stop.question ? 'Question · view held' : ''
+  el('flight').textContent = flight ? 'In flight' : asking ? 'Question · view held' : ''
   el('transform').textContent =
     'Zoom ' +
     Math.round(state.scale * 100) +
@@ -51,10 +68,7 @@ render()
 function dispatch(source, action) {
   const direction = action[0] === 'next' ? 1 : action[0] === 'previous' ? -1 : 0
   if (direction && direction === flight) return
-  if (
-    (current(state.stage).question || flight) &&
-    ['rotate', 'pan', 'zoom', 'reset'].includes(action[0])
-  )
+  if ((current(state.stage).code || flight) && ['rotate', 'pan', 'zoom', 'reset'].includes(action[0]))
     return
   const next = apply(state, action)
   if (next === state) return
@@ -65,9 +79,10 @@ function dispatch(source, action) {
   }
   if (['next', 'previous'].includes(action[0]) && document.querySelector('video').srcObject)
     gestures.locked = true
+  if (direction) poll = pollAt(next.stage, state.stage, poll)
   state = next
   if (direction && alive) flight = direction
-  moveRoom(state.stage)
+  if (direction) moveRoom(poll)
   render()
   publish()
   const name = action[0] === 'zoom' ? (action[1] > 1 ? 'zoom in' : 'zoom out') : action[0]

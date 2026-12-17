@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const modules = 'node_modules/'
 const mounts = {
+  '/questions/': 'questions/',
   '/visual/': 'visual/',
   '/assets/': 'visual/assets/',
   '/qr/': modules + 'qrcode-generator/',
@@ -40,6 +41,7 @@ export function start(
   for (const path of [
     'models/hand_landmarker.task',
     'models/en-us-0.15.tar.gz',
+    'questions/questions.json',
     'visual/vendor/three/build/three.module.js',
     mounts['/qr/'] + 'qrcode.js',
     mounts['/vosk/'] + 'vosk.js',

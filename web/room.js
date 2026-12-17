@@ -1,4 +1,5 @@
-import { current, label } from './journey.js'
+import { label } from './journey.js'
+import { record, records } from '../questions/records.js'
 
 const el = (id) => document.getElementById(id)
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -18,13 +19,13 @@ async function request(path, token, msg, signal) {
 // independently of the long poll, including advances made while disconnected.
 export function answering(showInvite) {
   let session,
-    stage = 1,
+    pollState = null,
     creating = false
   const revealed = new Set()
   const toggle = el('room')
   function draw() {
     const s = session
-    const stop = current(stage)
+    const q = pollState && record(pollState.id)
     const stats = s?.stats
     const live = s?.online && s.synced === s.seq
     showInvite(live ? s.link : null)
@@ -37,15 +38,15 @@ export function answering(showInvite) {
         : s
           ? 'Reconnecting · hands up'
           : 'Hands up · offline'
-    el('votes').textContent = stop.question
+    el('votes').textContent = q
       ? live
-        ? stats.answered + ' answered' + (stats.revealed ? ' · already revealed' : '')
+        ? stats.answered + ' answered' + (stats.revealed ? ' · voting closed' : '')
         : 'Ask for a show of hands'
-      : 'Questions at 05 · 09 · 13 · 16 · 19'
+      : records.length + ' available · ' + revealed.size + ' revealed'
     el('bars').replaceChildren(
-      ...(stop.options ?? []).map((option, i) => {
+      ...(q?.options_en ?? []).map((option, i) => {
         const row = document.createElement('div')
-        const count = live && stats.stageId === stop.id ? stats.counts[i] : 0
+        const count = live && stats.stageId === q.id ? stats.counts[i] : 0
         const bar = document.createElement('meter')
         bar.max = stats?.answered || 1
         bar.value = count
@@ -86,7 +87,6 @@ export function answering(showInvite) {
     if (s.writing) return
     s.writing = true
     while (session === s && s.synced !== s.seq) {
-      const stop = current(stage)
       try {
         update(
           s,
@@ -96,7 +96,8 @@ export function answering(showInvite) {
             {
               type: 'sync',
               seq: s.seq,
-              stageId: stop.question ? stop.id : null,
+              stageId: pollState?.id ?? null,
+              showAnswer: !!pollState?.reveal,
               revealed: [...revealed],
             },
             s.abort.signal,
@@ -124,6 +125,7 @@ export function answering(showInvite) {
   toggle.onclick = async () => {
     if (session) return close()
     revealed.clear()
+    if (pollState?.reveal) revealed.add(pollState.id)
     creating = true
     draw()
     try {
@@ -146,12 +148,11 @@ export function answering(showInvite) {
       toggle.hidden = !enabled
     })
     .catch(() => {})
-  return (target) => {
-    if (target === stage) return
-    const previous = current(stage)
-    if (target > stage && previous.question) revealed.add(previous.id)
-    stage = target
-    if (session && (previous.question || current(stage).question)) {
+  return (next) => {
+    if (pollState?.id === next?.id && pollState?.reveal === next?.reveal) return
+    pollState = next
+    if (next?.reveal) revealed.add(next.id)
+    if (session) {
       session.seq++
       sync(session)
     }

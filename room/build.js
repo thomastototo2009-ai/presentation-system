@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync, copyFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
+import { records } from '../questions/records.js'
 import { lesson } from './lesson.js'
 
 const repo = resolve(process.env.ITP_REPO ?? '../interactive-teaching-platform')
@@ -18,7 +19,9 @@ function write(path, content) {
 write(worker + 'index.js', src(worker + 'index.js'))
 write(worker + 'core.js', src(worker + 'protocol.js'))
 for (const file of ['machine.ts', 'types.ts']) write(contracts + file, src(contracts + file))
-write(contracts + 'lesson-body-to-dna.json', JSON.stringify(lesson))
+// Keep optional display context outside the platform's frozen Lesson type.
+const contexts = Object.fromEntries(records.filter((q) => q.context_en).map((q) => [q.id, q.context_en]))
+write(contracts + 'lesson-body-to-dna.json', JSON.stringify({ ...lesson, contexts }))
 write(
   'check.ts',
   `import type { Lesson } from './packages/contracts/src/types.ts'

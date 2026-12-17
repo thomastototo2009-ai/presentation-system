@@ -1,22 +1,33 @@
-import { current, label } from './journey.js'
+import { label } from './journey.js'
+import { record } from '../questions/records.js'
 
 const el = (id) => document.getElementById(id)
 const channel = new BroadcastChannel('stage-' + location.hash.slice(1))
 const send = (data) => channel.postMessage(data)
-let stage, link, shown
+let stage, link, shown, poll
 function overlay() {
-  const stop = current(stage)
-  const invite = stage === 1 || stop.question ? link : null
-  const tag = stage + ':' + invite
+  const invite = stage === 1 || (poll && !poll.reveal) ? link : null
+  const tag = JSON.stringify([stage, poll, invite])
   if (shown === tag) return
   shown = tag
-  el('answer').hidden = !stop.question && !invite
+  const q = poll && record(poll.id)
+  const revealing = !!poll?.reveal
+  el('answer').hidden = !q && !invite
+  el('card').hidden = !q
+  document.body.classList.toggle('asking', !!q && !revealing)
+  document.body.classList.toggle('revealing', revealing)
   el('join').hidden = !invite
+  el('questionCode').textContent = q?.code ?? ''
+  el('stem').textContent = q && !revealing ? q.stem_en : ''
+  el('context').textContent = q && !revealing ? (q.context_en ?? '') : ''
+  el('explanation').textContent = revealing ? q.reveal_en : ''
   el('choices').replaceChildren(
-    ...(stop.options ?? []).map((option, i) => {
+    ...(q?.options_en ?? []).flatMap((option, i) => {
+      if (revealing && i !== q.correct_index) return []
       const row = document.createElement('div')
       row.textContent = label(option, i)
-      return row
+      row.classList.toggle('correct', revealing)
+      return [row]
     }),
   )
   if (invite) {
@@ -78,10 +89,16 @@ try {
     const change = stage !== data.state.stage
     stage = data.state.stage
     link = data.link
+    poll = data.poll
     window.presentation.applyState(data.state)
     if (window.presentation.state().transitioning) {
-      el('answer').hidden = true
-      shown = null
+      // Show the answer as soon as Next starts the existing fly-to.
+      if (poll?.reveal) overlay()
+      else {
+        el('answer').hidden = true
+        shown = null
+        document.body.classList.remove('asking', 'revealing')
+      }
     } else if (change) arrived()
     else overlay()
   }
