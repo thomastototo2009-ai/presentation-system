@@ -18,9 +18,9 @@ export function createLabels(root, svg) {
     if (it) return it;
     const el = document.createElement('div');
     el.className = spec.kind === 'title' ? 'title' : spec.kind === 'question' ? 'question' : spec.kind === 'choice' ? 'choice' + (spec.long ? ' long' : '') + (spec.wide ? ' wide' : '')
-      : 'tag' + (spec.small ? ' small' : '') + (spec.letter ? ' letter' : '') + (spec.accent ? ' accent' : '');
+      : 'tag' + (spec.small ? ' small' : '') + (spec.letter ? ' letter' : '') + (spec.accent ? ' accent' : '') + (spec.warn ? ' warn' : '');
     el.innerHTML = spec.kind === 'choice' ? spec.html : spec.kind === 'title'
-      ? `<div class="t">${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`
+      ? `${spec.eyebrow ? `<div class="eyebrow">${spec.eyebrow}</div>` : ''}<div class="t">${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`
       : spec.kind === 'question'
         ? `<div class="eyebrow">Question</div><div class="qt">${spec.text}</div>`
         : `<div>${spec.text}</div>${spec.sub ? `<div class="s">${spec.sub}</div>` : ''}`;

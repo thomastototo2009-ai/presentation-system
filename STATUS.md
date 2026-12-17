@@ -21,6 +21,11 @@ Updated 17 December 2026
   - Review: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#questions-approved-set-for-retest).
   - **Stage-advance fix (merged in PR #6).** One input moves exactly one stop and holds there. Thomas retested and confirmed it.
 
+- **New: the two-part lesson is built, awaiting Thomas's retest.** It is on branch `phase2/two-part-lesson`, stacked on PR #8 and unmerged. The journey grows from 38 to 72 stops; all 38 are kept.
+  - **Part 1 (theory) additions:** a short Griffith opening hook (credited correctly: Griffith 1928 found the transforming principle; Avery 1944 and Hershey–Chase 1952 showed it is DNA); promoter and TATA box; recruitment; initiation, elongation and termination; several polymerases; DNA vs RNA and their sugars; mRNA, tRNA and rRNA; RNA processing on the real HBB gene (cap, tail, spliceosome, lariats, alternative splicing, export); prokaryotes; translation initiation by scanning, P/A/E sites, the peptide bond (ribozyme), stop codon and release factor, recycling and the polysome.
+  - **Part 2 (practical rehearsal), new:** one 3D micropipette, rotatable and zoomable by gesture: parts, mL and µL, the indicator, the range, and forward, reverse and repeat modes with liquid moving in and out of the tip.
+  - An audit of what PR #8 already covered came first; only the gaps were built. Review and judgement items: [docs/journey/JOURNEY.md](docs/journey/JOURNEY.md#two-part-lesson-new-for-thomas-to-retest).
+
 - **Integration (PR #7) is merged into `main`.** Codex connected presenter controls to the 21-stop journey and added optional private phone answering.
   - The 21-stop audience scene uses the vendored r187 renderer unchanged. The presenter controls it through `applyState`. The five questions hold the view and support hands-up answers offline. A separate Worker build supports phone answering. Public deployment is pending approval.
 - **Automated integration checks** passed on the M4. Two 1080p runs averaged 60.0 and 59.9 browser frames/s with synthetic devices. The second run reduced internal resolution to 1486 × 836 and dipped to 8 tracking fps. A later six-stop run dipped to 6 tracking fps. Check tracking under real load. Gesture replay drove the real model. A two-minute synthetic teaching sequence caused zero navigations. The local 12-student Worker trial covered reconnect, duplicate rejection, reveal and network loss. See [scope and limits](INTEGRATION.md).
@@ -28,11 +33,12 @@ Updated 17 December 2026
 ## Next actions
 
 1. **Thomas** retests the 11 approved questions on `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)). The branch stays unmerged until Thomas approves.
-2. **Codex** connects the room to the shared question file, raises the stage cap from 21 to 38, drops the duplicate options overlay and updates the journey tests. See [the Codex notes](visual/README.md#for-codex-shared-questions). Until then the root `npm test` fails in `tests/journey.test.js` on this branch. Phase 2 deliberately did not touch `web/`, `room/` or `server.js`.
-3. **Thomas** reviews the proposed choices and authorises an isolated cloud preview for the mobile-data trial.
-4. **Thomas** retests on extended displays with real hands and speech, a physical Wi-Fi-off cold start and mobile-data phones. Record results against the [integration checklist](INTEGRATION.md) and [room sheet](PHASE1.md).
+2. **Thomas** retests the two-part lesson on `phase2/two-part-lesson` (stacked on PR #8), unmerged until Thomas approves. Answer its judgement items, starting with how repeat mode should work on the lab's pipettes.
+3. **Codex** connects the room to the shared question file, raises the stage cap from 21 to 38 (72 with the two-part lesson), reads the new `part` field, drops the duplicate options overlay and updates the journey tests. See [the Codex notes](visual/README.md#for-codex-shared-questions). Until then the root `npm test` fails in `tests/journey.test.js` on this branch. Phase 2 deliberately did not touch `web/`, `room/` or `server.js`.
+4. **Thomas** reviews the proposed choices and authorises an isolated cloud preview for the mobile-data trial.
+5. **Thomas** retests on extended displays with real hands and speech, a physical Wi-Fi-off cold start and mobile-data phones. Record results against the [integration checklist](INTEGRATION.md) and [room sheet](PHASE1.md).
    - The offline mock lesson must show no accidental movement or navigation during walking and natural teaching, no noticeable stutter and no presenter controls on the audience screen.
-5. **Codex** addresses failures and Muse reviews the results.
+6. **Codex** addresses failures and Muse reviews the results.
 
 ## Phase 1 evidence
 
@@ -57,7 +63,7 @@ Thomas replaced stage navigation after occlusion caused repeated room failures. 
   
   See [visual/CREDITS.md](visual/CREDITS.md).
 - **Science guardrail.** Transcription is shown only in an erythroblast in bone marrow, never in a circulating red cell.
-- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The 38-stop question version is not yet measured (its only run was on battery, capped at 30 fps); re-run on mains power.
+- **Performance.** The [visual benchmark](visual/README.md) reports 60 fps on the M4 in headless Chrome across all 21 stops and transitions, at 1080p and with adaptive rendering on a 4K display (lower internal resolution). The 38-stop question version and the 72-stop two-part version are not yet measured (this Mac was on battery, where Chrome caps at 30 fps); re-run on mains power.
 - **Stage advance: one input = one stop.** Thomas retested it on 16 December 2026 and confirmed one press = one stop.
   - **The cause.**
     - A held key auto-repeats.

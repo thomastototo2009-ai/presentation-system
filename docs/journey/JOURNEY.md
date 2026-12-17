@@ -2,7 +2,7 @@
 
 **Approved by Thomas on 16 December 2026 and merged into `main` through PR #6.** It was built on branch `phase2/full-journey`.
 
-**New, for Thomas to retest: the approved question set** (branch `phase2/transcription-checkpoints`, PR #8, not merged). All 11 questions are multiple choice (A–D) and are read from one shared file, `visual/content/questions.json`. See [Questions](#questions-approved-set-for-retest) below. With them, the journey has **38 stops**.
+**New, for Thomas to retest: the approved question set** (branch `phase2/transcription-checkpoints`, PR #8, not merged). All 11 questions are multiple choice (A–D) and are read from one shared file, `visual/content/questions.json`. See [Questions](#questions-approved-set-for-retest) below. With them, the journey has **38 stops**. **Newest, stacked on it: the [two-part lesson](#two-part-lesson-new-for-thomas-to-retest)** (branch `phase2/two-part-lesson`, not merged), which grows it to **72 stops**.
 
 It extends the approved red blood cell → haemoglobin direction in both directions:
 
@@ -14,6 +14,63 @@ cd visual && npm run serve      # then open http://127.0.0.1:8080/ on the big sc
 ```
 
 **F** fullscreen · **→** next (also reveals a question's answer) · **←** back · **Home/End** first/last stop. More detail is in [visual/README.md](../../visual/README.md).
+
+## Two-part lesson (new, for Thomas to retest)
+
+**Branch `phase2/two-part-lesson`, stacked on PR #8. Not merged; it waits for Thomas's retest.** The journey becomes a full two-part lesson of **72 stops**. The 38 stops of PR #8 are all kept, with their ids, questions and visual language; 34 scene stops are added (🆕 in the [table below](#stops)). Everything new is a 3D stop with labels; nothing is a pasted slide. English only, offline, `applyState` unchanged.
+
+### Audit first: what PR #8 already covered
+
+| Asked for | Already in PR #8 | Built now |
+|---|---|---|
+| Griffith hook | — | 3 short stops before the DNA: S and R strains, heat-killed S + live R, "Something passed across. What was it?" |
+| Promoter and TATA box | Factors bound at the real HBB promoter boxes, unlabelled (Q-B2) | Labels: promoter, TATA box (CATAAAA), TATA-binding protein; TATA box described as a sequence within *some* promoters |
+| Factors recruit and position RNA polymerase | Polymerase landed beside the factors | It is now recruited from above and positioned by them (no "pocket"); "Initiation" stop |
+| Initiation / elongation / termination | Landing and copying, unnamed | Three named stops; at termination the transcript is released and the polymerase lets go |
+| Several polymerases at once | — | Two more polymerases start behind the first, with shorter RNAs |
+| DNA vs RNA | "U replaces T" | Double helix vs single strand, T vs U, ball-and-stick deoxyribose vs ribose |
+| mRNA, rRNA, tRNA | mRNA, ribosome and tRNAs shown, not as RNA types | One stop: each type, its structure and job |
+| Processing | — (the exported mRNA was already the spliced one) | Pre-mRNA to scale from the real HBB gene, 5′ cap, poly(A) tail, snRNPs → spliceosome, introns out as lariats, exons joined, mature mRNA, alternative splicing, export |
+| Prokaryotes do not process | — | A bacterium translating its mRNA while it is still being made |
+| Translation initiation | Ribosome assembled on the mRNA with Met-tRNA in the P site | Small subunit with initiator tRNA (Met) scans the leader (5′ UTR) to AUG, then the large subunit joins |
+| P site, A site, peptide bond | 7 elongation cycles | E, P and A sites labelled; peptide bond made by rRNA (ribozyme) |
+| Stop codon, release factor, recycling, polysome | — | Real HBB end (His 146, UAA); release factor (a protein, no tRNA binds); chain released; subunits separate; polysome of 6 ribosomes |
+| **Part 2: micropipette** | — | 11 stops: one 3D micropipette (rotatable and zoomable by gesture at every stop), parts, units, indicator, range, forward, reverse and repeat modes |
+
+### Part 2: the micropipette
+
+- **One hero object.** A generic manual 20–200 µL air-displacement micropipette, made in code: plunger, tip ejector, volume adjustment knob, a working three-wheel volume indicator, a disposable tip. Presenter rotate, zoom and pan work at every Part 2 stop, as everywhere else.
+- **Units.** 1 mL = 1,000 µL; the indicator reads left to right, 0 2 0 = 20 µL = 0.020 mL; set to 1 5 0 = 150 µL.
+- **Range.** The wheels roll to 2 5 0 and turn red: "250 µL: outside the range". Then back to 1 0 0.
+- **Liquid visibly moves in every mode.** A plunger gauge beside the pipette shows rest, first stop and second stop; the tip fills and empties and the tube levels change with it:
+  - **Forward:** first stop, dip, release (100 µL in); first stop then second stop to blow out (all 100 µL out). Tip ejected, fresh tip fitted.
+  - **Reverse** (glycerol, viscous): second stop, dip, release (100 µL plus extra in); first stop only (exactly 100 µL out); the residue stays in the tip and is discarded with it.
+  - **Repeat:** set 0 2 5; one fill; then one plunger step per tube, four equal 25 µL aliquots; the residue stays in the tip.
+
+### How it is built
+
+- The story is now cut into **chapters**: each world shows one stretch of the story in its own local time. Two worlds are reused for a second stretch: the nano world (export to the ribosome) and the molecule world (the final fold).
+- Four new worlds: `griffithWorld.js`, `rnaWorld.js`, `termWorld.js`, `pipetteWorld.js`. Like every world, each draws a pure function of story position, so reverse playback stays exact and every frame is deterministic.
+- The nano world gained the promoter labels, recruitment, the trailing polymerases, termination, scanning and the ribosome sites.
+- Public stops carry a new `part` field (1 or 2).
+
+### Checks on this branch
+
+- **Questions file:** `npm run test:questions`, 9 of 9 passed.
+- **Advance test:** see [the results below](#advance-test-72-stops).
+- **Stills:** all 72 stops at 1080p and 4K, plus 46 in-between frames (the new ones show the Griffith transformation, recruitment, the polymerase trail, splicing, the release factor cutting the chain, the subunits splitting, the volume dial and liquid moving in each pipette mode). All were reviewed in four rounds of contact sheets; labels were moved wherever they clipped or overlapped.
+- **Performance: not measured on this branch.** This Mac stayed on battery for the whole session (Chrome caps at 30 fps on battery, so a run would say nothing). The new worlds are light, and each is only drawn during its own chapter. **Run `npm run capture:perf` on mains power before the lesson.**
+- **Root `npm test`** still fails in `tests/journey.test.js`, as on PR #8, until Codex updates the room for the new stops.
+
+### Needs your judgement (two-part lesson)
+
+1. **Repeat mode.** Built as you specified: aspirate once, then dispense repeated aliquots with one plunger step each. That is how a repeater or electronic multi-dispense pipette works. On a plain manual pipette, "repetitive pipetting" usually means re-aspirating for each aliquot, with the plunger at the first stop between them. Which does your lab teach?
+2. **The indicator convention.** The pipette is a 20–200 µL model whose indicator shows µL directly (0 2 0 = 20 µL). Some models read in other steps; confirm against the pipettes your students will use.
+3. **Griffith without mice.** The bacteria are drawn; the mice are not (the captions state each outcome). Add simple mice, or keep it microscopic?
+4. **Compressed and not to scale.** Termination happens just past the gene; the polysome and the bacterium are not to scale; the poly(A) tail is drawn as 160 nt.
+5. **Alternative splicing** uses a general four-exon example, and the caption says β-globin itself is spliced one way. Is that clear enough?
+6. **Length.** 72 stops instead of 38. Without talking, the forward run is 4 min 19 s of motion (Part 1: 3 min 21 s; Part 2: 58 s), before any talking or answering time. Is the pace right for one lesson, or should Part 2 be shown separately?
+7. **Two titles read "Elongation"**, one for transcription (stop 31) and one for translation (stop 57); each subtitle says which. Keep, or prefix them?
 
 ## Stage advance (fix after Thomas's first review)
 
@@ -58,48 +115,84 @@ Markers:
 - ❓ a question: the picture freezes and dims; the card shows the question, options A–D and, for Q-A3, Q-B5 and Q-A5, a figure. Students answer on their phones.
 - ✅ its reveal: **next** lights the correct option and opens the reveal line beneath; the following **next** continues the journey.
 
-Stills are named by stop id (`stop-<id>`, `fly-<stop>-<moment>`), so inserting stops does not rename them.
+Stills are named by stop id (`stop-<id>`, `fly-<stop>-<moment>`), so inserting stops does not rename them. 🆕 marks a stop added for the two-part lesson. A few in-between frames from PR #8 were renamed or dropped because stops were inserted in front of them (for example the polymerase now lands at Initiation, so that frame is `fly-initiation-polymerase-lands`).
 
 | # | Stop | 1080p | 4K | In-between frames |
 |---|---|---|---|---|
+| | **Part 1 · From gene to protein (theory)** | | | |
 | 1 | The human body | [still](stop-human-1920x1080.jpg) | [4K](stop-human-3840x2160.jpg) |  |
-| 2 | Blood vessels | [still](stop-vessels-1920x1080.jpg) | [4K](stop-vessels-3840x2160.jpg) | [to the arm](fly-vessels-to-arm-1920x1080.jpg) |
+| 2 | Blood vessels | [still](stop-vessels-1920x1080.jpg) | [4K](stop-vessels-3840x2160.jpg) | [to arm](fly-vessels-to-arm-1920x1080.jpg) |
 | 3 | Blood flow | [still](stop-blood-flow-1920x1080.jpg) | [4K](stop-blood-flow-3840x2160.jpg) | [dive](fly-blood-flow-dive-1920x1080.jpg) · [lumen](fly-blood-flow-lumen-1920x1080.jpg) |
-| 4 | Red blood cell | [still](stop-red-blood-cell-1920x1080.jpg) | [4K](stop-red-blood-cell-3840x2160.jpg) | [to the cell](fly-red-blood-cell-to-cell-1920x1080.jpg) |
+| 4 | Red blood cell | [still](stop-red-blood-cell-1920x1080.jpg) | [4K](stop-red-blood-cell-3840x2160.jpg) | [to cell](fly-red-blood-cell-to-cell-1920x1080.jpg) |
 | 5 | **❓ Q-A1** "What inside a red blood cell grabs hold of oxygen?" | [still](stop-q-A1-1920x1080.jpg) | [4K](stop-q-A1-3840x2160.jpg) |  |
 | 6 | **✅ Q-A1**: C · A protein | [still](stop-a-A1-1920x1080.jpg) | [4K](stop-a-A1-3840x2160.jpg) |  |
 | 7 | Haemoglobin | [still](stop-haemoglobin-1920x1080.jpg) | [4K](stop-haemoglobin-3840x2160.jpg) | [dive](fly-haemoglobin-dive-1920x1080.jpg) · [membrane](fly-haemoglobin-membrane-1920x1080.jpg) · [crowd](fly-haemoglobin-crowd-1920x1080.jpg) · [arrive](fly-haemoglobin-arrive-1920x1080.jpg) |
-| 8 | Oxygen binding | [still](stop-haem-o2-1920x1080.jpg) | [4K](stop-haem-o2-3840x2160.jpg) | [glass](fly-haem-o2-reveal-1920x1080.jpg) |
+| 8 | Oxygen binding | [still](stop-haem-o2-1920x1080.jpg) | [4K](stop-haem-o2-3840x2160.jpg) | [reveal](fly-haem-o2-reveal-1920x1080.jpg) |
 | 9 | Amino-acid sequence | [still](stop-sequence-1920x1080.jpg) | [4K](stop-sequence-3840x2160.jpg) | [unspool](fly-sequence-unspool-1920x1080.jpg) |
 | 10 | **❓ Q-A2** "Haemoglobin's beta chain has 146 amino acids. If just one is wrong, what can happen?" | [still](stop-q-A2-1920x1080.jpg) | [4K](stop-q-A2-3840x2160.jpg) |  |
 | 11 | **✅ Q-A2**: C · The protein's shape and function can change, sometimes seriously | [still](stop-a-A2-1920x1080.jpg) | [4K](stop-a-A2-3840x2160.jpg) |  |
 | 12 | One wrong amino acid | [still](stop-sickle-1920x1080.jpg) | [4K](stop-sickle-3840x2160.jpg) |  |
-| 13 | Where the instructions live | [still](stop-erythroblast-1920x1080.jpg) | [4K](stop-erythroblast-3840x2160.jpg) | [rewind](fly-erythroblast-rewind-1920x1080.jpg) · [rewind 2](fly-erythroblast-rewind2-1920x1080.jpg) · [marrow](fly-erythroblast-marrow-1920x1080.jpg) |
-| 14 | DNA | [still](stop-dna-1920x1080.jpg) | [4K](stop-dna-3840x2160.jpg) | [into the nucleus](fly-dna-into-nucleus-1920x1080.jpg) · [chromatin](fly-dna-chromatin-1920x1080.jpg) · [nucleosomes](fly-dna-nucleosomes-1920x1080.jpg) |
-| 15 | **❓ Q-B1** "What characteristics describe a gene?" | [still](stop-q-B1-1920x1080.jpg) | [4K](stop-q-B1-3840x2160.jpg) |  |
-| 16 | **✅ Q-B1**: D · All of these are correct | [still](stop-a-B1-1920x1080.jpg) | [4K](stop-a-B1-3840x2160.jpg) |  |
-| 17 | **❓ Q-A3** "What is the sequence of the opposite DNA strand (5' to 3')?" | [still](stop-q-A3-1920x1080.jpg) | [4K](stop-q-A3-3840x2160.jpg) |  |
-| 18 | **✅ Q-A3**: A · ATG TTT GGC TAA | [still](stop-a-A3-1920x1080.jpg) | [4K](stop-a-A3-3840x2160.jpg) |  |
-| 19 | Base pairs | [still](stop-base-pairs-1920x1080.jpg) | [4K](stop-base-pairs-3840x2160.jpg) |  |
-| 20 | **❓ Q-B2** "What are the factors binding to the start of the gene called?" | [still](stop-q-B2-1920x1080.jpg) | [4K](stop-q-B2-3840x2160.jpg) | [factors arrive](fly-q-B2-factors-arrive-1920x1080.jpg) |
-| 21 | **✅ Q-B2**: C · Transcription factors | [still](stop-a-B2-1920x1080.jpg) | [4K](stop-a-B2-3840x2160.jpg) |  |
-| 22 | **❓ Q-B3** "What is the molecule unzipping the DNA and copying one strand?" | [still](stop-q-B3-1920x1080.jpg) | [4K](stop-q-B3-3840x2160.jpg) | [polymerase lands](fly-q-B3-polymerase-lands-1920x1080.jpg) · [copying](fly-q-B3-copying-1920x1080.jpg) |
-| 23 | **✅ Q-B3**: D · RNA polymerase | [still](stop-a-B3-1920x1080.jpg) | [4K](stop-a-B3-3840x2160.jpg) |  |
-| 24 | **❓ Q-B4** "What is RNA polymerase synthesizing?" | [still](stop-q-B4-1920x1080.jpg) | [4K](stop-q-B4-3840x2160.jpg) |  |
-| 25 | **✅ Q-B4**: B · mRNA | [still](stop-a-B4-1920x1080.jpg) | [4K](stop-a-B4-3840x2160.jpg) |  |
-| 26 | Transcription | [still](stop-transcription-1920x1080.jpg) | [4K](stop-transcription-3840x2160.jpg) |  |
-| 27 | **❓ Q-B5** "mRNA is made by complementary base pairing. What is the mRNA sequence (5' to 3')?" | [still](stop-q-B5-1920x1080.jpg) | [4K](stop-q-B5-3840x2160.jpg) |  |
-| 28 | **✅ Q-B5**: D · AUCGGU | [still](stop-a-B5-1920x1080.jpg) | [4K](stop-a-B5-3840x2160.jpg) |  |
-| 29 | **❓ Q-B6** "Where does transcription take place in the cell?" | [still](stop-q-B6-1920x1080.jpg) | [4K](stop-q-B6-3840x2160.jpg) |  |
-| 30 | **✅ Q-B6**: B · Nucleus | [still](stop-a-B6-1920x1080.jpg) | [4K](stop-a-B6-3840x2160.jpg) |  |
-| 31 | **❓ Q-A4** "The mRNA message has just been copied. Has a protein been made yet?" | [still](stop-q-A4-1920x1080.jpg) | [4K](stop-q-A4-3840x2160.jpg) |  |
-| 32 | **✅ Q-A4**: B · No — mRNA is only the message; nothing has been built yet | [still](stop-a-A4-1920x1080.jpg) | [4K](stop-a-A4-3840x2160.jpg) |  |
-| 33 | mRNA leaves the nucleus | [still](stop-mrna-export-1920x1080.jpg) | [4K](stop-mrna-export-3840x2160.jpg) | [release](fly-mrna-export-release-1920x1080.jpg) · [to the pore](fly-mrna-export-to-pore-1920x1080.jpg) |
-| 34 | Ribosome | [still](stop-ribosome-1920x1080.jpg) | [4K](stop-ribosome-3840x2160.jpg) | [ribosome assembles](fly-ribosome-assembly-1920x1080.jpg) |
-| 35 | **❓ Q-A5** "What does this mRNA code for?" | [still](stop-q-A5-1920x1080.jpg) | [4K](stop-q-A5-3840x2160.jpg) |  |
-| 36 | **✅ Q-A5**: A · Met – Phe – Gly – Stop | [still](stop-a-A5-1920x1080.jpg) | [4K](stop-a-A5-3840x2160.jpg) |  |
-| 37 | Translation | [still](stop-translation-1920x1080.jpg) | [4K](stop-translation-3840x2160.jpg) | [elongation](fly-translation-elongation-1920x1080.jpg) |
-| 38 | DNA → RNA → protein | [still](stop-folding-1920x1080.jpg) | [4K](stop-folding-3840x2160.jpg) | [fold](fly-folding-fold-1920x1080.jpg) · [fold 2](fly-folding-fold2-1920x1080.jpg) · [assemble](fly-folding-assemble-1920x1080.jpg) |
+| 13 | Griffith, 1928 🆕 | [still](stop-griffith-1920x1080.jpg) | [4K](stop-griffith-3840x2160.jpg) | [to bacteria](fly-griffith-to-bacteria-1920x1080.jpg) |
+| 14 | Dead S + live R 🆕 | [still](stop-griffith-mix-1920x1080.jpg) | [4K](stop-griffith-mix-3840x2160.jpg) | [heat](fly-griffith-mix-heat-1920x1080.jpg) |
+| 15 | Something passed across. What was it? 🆕 | [still](stop-griffith-question-1920x1080.jpg) | [4K](stop-griffith-question-3840x2160.jpg) | [transform](fly-griffith-question-transform-1920x1080.jpg) |
+| 16 | Where the instructions live | [still](stop-erythroblast-1920x1080.jpg) | [4K](stop-erythroblast-3840x2160.jpg) | [rewind](fly-erythroblast-rewind-1920x1080.jpg) · [rewind2](fly-erythroblast-rewind2-1920x1080.jpg) · [marrow](fly-erythroblast-marrow-1920x1080.jpg) |
+| 17 | DNA | [still](stop-dna-1920x1080.jpg) | [4K](stop-dna-3840x2160.jpg) | [into nucleus](fly-dna-into-nucleus-1920x1080.jpg) · [chromatin](fly-dna-chromatin-1920x1080.jpg) · [nucleosomes](fly-dna-nucleosomes-1920x1080.jpg) |
+| 18 | **❓ Q-B1** "What characteristics describe a gene?" | [still](stop-q-B1-1920x1080.jpg) | [4K](stop-q-B1-3840x2160.jpg) |  |
+| 19 | **✅ Q-B1**: D · All of these are correct | [still](stop-a-B1-1920x1080.jpg) | [4K](stop-a-B1-3840x2160.jpg) |  |
+| 20 | **❓ Q-A3** "What is the sequence of the opposite DNA strand (5' to 3')?" | [still](stop-q-A3-1920x1080.jpg) | [4K](stop-q-A3-3840x2160.jpg) |  |
+| 21 | **✅ Q-A3**: A · ATG TTT GGC TAA | [still](stop-a-A3-1920x1080.jpg) | [4K](stop-a-A3-3840x2160.jpg) |  |
+| 22 | Base pairs | [still](stop-base-pairs-1920x1080.jpg) | [4K](stop-base-pairs-3840x2160.jpg) |  |
+| 23 | **❓ Q-B2** "What are the factors binding to the start of the gene called?" | [still](stop-q-B2-1920x1080.jpg) | [4K](stop-q-B2-3840x2160.jpg) | [factors arrive](fly-q-B2-factors-arrive-1920x1080.jpg) |
+| 24 | **✅ Q-B2**: C · Transcription factors | [still](stop-a-B2-1920x1080.jpg) | [4K](stop-a-B2-3840x2160.jpg) |  |
+| 25 | Promoter and TATA box 🆕 | [still](stop-promoter-1920x1080.jpg) | [4K](stop-promoter-3840x2160.jpg) |  |
+| 26 | Initiation 🆕 | [still](stop-initiation-1920x1080.jpg) | [4K](stop-initiation-3840x2160.jpg) | [recruit](fly-initiation-recruit-1920x1080.jpg) · [polymerase lands](fly-initiation-polymerase-lands-1920x1080.jpg) |
+| 27 | **❓ Q-B3** "What is the molecule unzipping the DNA and copying one strand?" | [still](stop-q-B3-1920x1080.jpg) | [4K](stop-q-B3-3840x2160.jpg) |  |
+| 28 | **✅ Q-B3**: D · RNA polymerase | [still](stop-a-B3-1920x1080.jpg) | [4K](stop-a-B3-3840x2160.jpg) |  |
+| 29 | **❓ Q-B4** "What is RNA polymerase synthesizing?" | [still](stop-q-B4-1920x1080.jpg) | [4K](stop-q-B4-3840x2160.jpg) |  |
+| 30 | **✅ Q-B4**: B · mRNA | [still](stop-a-B4-1920x1080.jpg) | [4K](stop-a-B4-3840x2160.jpg) |  |
+| 31 | Elongation 🆕 | [still](stop-elongation-1920x1080.jpg) | [4K](stop-elongation-3840x2160.jpg) | [copying](fly-elongation-copying-1920x1080.jpg) |
+| 32 | Transcription | [still](stop-transcription-1920x1080.jpg) | [4K](stop-transcription-3840x2160.jpg) |  |
+| 33 | **❓ Q-B5** "mRNA is made by complementary base pairing. What is the mRNA sequence (5' to 3')?" | [still](stop-q-B5-1920x1080.jpg) | [4K](stop-q-B5-3840x2160.jpg) |  |
+| 34 | **✅ Q-B5**: D · AUCGGU | [still](stop-a-B5-1920x1080.jpg) | [4K](stop-a-B5-3840x2160.jpg) |  |
+| 35 | **❓ Q-B6** "Where does transcription take place in the cell?" | [still](stop-q-B6-1920x1080.jpg) | [4K](stop-q-B6-3840x2160.jpg) |  |
+| 36 | **✅ Q-B6**: B · Nucleus | [still](stop-a-B6-1920x1080.jpg) | [4K](stop-a-B6-3840x2160.jpg) |  |
+| 37 | **❓ Q-A4** "The mRNA message has just been copied. Has a protein been made yet?" | [still](stop-q-A4-1920x1080.jpg) | [4K](stop-q-A4-3840x2160.jpg) |  |
+| 38 | **✅ Q-A4**: B · No — mRNA is only the message; nothing has been built yet | [still](stop-a-A4-1920x1080.jpg) | [4K](stop-a-A4-3840x2160.jpg) |  |
+| 39 | Many polymerases at once 🆕 | [still](stop-many-polymerases-1920x1080.jpg) | [4K](stop-many-polymerases-3840x2160.jpg) | [trail](fly-many-polymerases-trail-1920x1080.jpg) |
+| 40 | Termination 🆕 | [still](stop-termination-1920x1080.jpg) | [4K](stop-termination-3840x2160.jpg) | [let go](fly-termination-let-go-1920x1080.jpg) |
+| 41 | DNA and RNA 🆕 | [still](stop-dna-vs-rna-1920x1080.jpg) | [4K](stop-dna-vs-rna-3840x2160.jpg) | [to rna](fly-dna-vs-rna-to-rna-1920x1080.jpg) |
+| 42 | Deoxyribose and ribose 🆕 | [still](stop-sugars-1920x1080.jpg) | [4K](stop-sugars-3840x2160.jpg) |  |
+| 43 | Three kinds of RNA 🆕 | [still](stop-rna-types-1920x1080.jpg) | [4K](stop-rna-types-3840x2160.jpg) |  |
+| 44 | Pre-mRNA 🆕 | [still](stop-pre-mrna-1920x1080.jpg) | [4K](stop-pre-mrna-3840x2160.jpg) |  |
+| 45 | 5′ cap and poly(A) tail 🆕 | [still](stop-cap-tail-1920x1080.jpg) | [4K](stop-cap-tail-3840x2160.jpg) | [cap](fly-cap-tail-cap-1920x1080.jpg) |
+| 46 | Splicing 🆕 | [still](stop-splicing-1920x1080.jpg) | [4K](stop-splicing-3840x2160.jpg) | [loop out](fly-splicing-loop-out-1920x1080.jpg) · [join](fly-splicing-join-1920x1080.jpg) |
+| 47 | Mature mRNA 🆕 | [still](stop-mature-mrna-1920x1080.jpg) | [4K](stop-mature-mrna-3840x2160.jpg) | [lariat leaves](fly-mature-mrna-lariat-leaves-1920x1080.jpg) |
+| 48 | Alternative splicing 🆕 | [still](stop-alt-splicing-1920x1080.jpg) | [4K](stop-alt-splicing-3840x2160.jpg) |  |
+| 49 | Prokaryotes do not process 🆕 | [still](stop-prokaryotes-1920x1080.jpg) | [4K](stop-prokaryotes-3840x2160.jpg) |  |
+| 50 | mRNA leaves the nucleus | [still](stop-mrna-export-1920x1080.jpg) | [4K](stop-mrna-export-3840x2160.jpg) | [to pore](fly-mrna-export-to-pore-1920x1080.jpg) |
+| 51 | Translation begins 🆕 | [still](stop-translation-start-1920x1080.jpg) | [4K](stop-translation-start-3840x2160.jpg) | [scanning](fly-translation-start-scanning-1920x1080.jpg) |
+| 52 | Ribosome | [still](stop-ribosome-1920x1080.jpg) | [4K](stop-ribosome-3840x2160.jpg) | [assembly](fly-ribosome-assembly-1920x1080.jpg) |
+| 53 | **❓ Q-A5** "What does this mRNA code for?" | [still](stop-q-A5-1920x1080.jpg) | [4K](stop-q-A5-3840x2160.jpg) |  |
+| 54 | **✅ Q-A5**: A · Met – Phe – Gly – Stop | [still](stop-a-A5-1920x1080.jpg) | [4K](stop-a-A5-3840x2160.jpg) |  |
+| 55 | P site and A site 🆕 | [still](stop-a-site-1920x1080.jpg) | [4K](stop-a-site-3840x2160.jpg) |  |
+| 56 | Peptide bond 🆕 | [still](stop-peptide-bond-1920x1080.jpg) | [4K](stop-peptide-bond-3840x2160.jpg) |  |
+| 57 | Elongation | [still](stop-translation-1920x1080.jpg) | [4K](stop-translation-3840x2160.jpg) | [elongation](fly-translation-elongation-1920x1080.jpg) |
+| 58 | Stop codon 🆕 | [still](stop-stop-codon-1920x1080.jpg) | [4K](stop-stop-codon-3840x2160.jpg) |  |
+| 59 | Release and recycling 🆕 | [still](stop-release-1920x1080.jpg) | [4K](stop-release-3840x2160.jpg) | [cut](fly-release-cut-1920x1080.jpg) · [split](fly-release-split-1920x1080.jpg) |
+| 60 | Polysome 🆕 | [still](stop-polysome-1920x1080.jpg) | [4K](stop-polysome-3840x2160.jpg) |  |
+| 61 | DNA → RNA → protein | [still](stop-folding-1920x1080.jpg) | [4K](stop-folding-3840x2160.jpg) | [fold](fly-folding-fold-1920x1080.jpg) · [assemble](fly-folding-assemble-1920x1080.jpg) |
+| | **Part 2 · Practical rehearsal** | | | |
+| 62 | The micropipette 🆕 | [still](stop-part-2-1920x1080.jpg) | [4K](stop-part-2-3840x2160.jpg) | [to bench](fly-part-2-to-bench-1920x1080.jpg) |
+| 63 | Parts of a micropipette 🆕 | [still](stop-pipette-parts-1920x1080.jpg) | [4K](stop-pipette-parts-3840x2160.jpg) |  |
+| 64 | Millilitres and microlitres 🆕 | [still](stop-units-1920x1080.jpg) | [4K](stop-units-3840x2160.jpg) |  |
+| 65 | Setting the volume 🆕 | [still](stop-set-volume-1920x1080.jpg) | [4K](stop-set-volume-3840x2160.jpg) | [dial](fly-set-volume-dial-1920x1080.jpg) |
+| 66 | Stay inside the range 🆕 | [still](stop-volume-range-1920x1080.jpg) | [4K](stop-volume-range-3840x2160.jpg) |  |
+| 67 | Forward mode · aspirate 🆕 | [still](stop-forward-aspirate-1920x1080.jpg) | [4K](stop-forward-aspirate-3840x2160.jpg) | [draw](fly-forward-aspirate-draw-1920x1080.jpg) |
+| 68 | Forward mode · dispense 🆕 | [still](stop-forward-dispense-1920x1080.jpg) | [4K](stop-forward-dispense-3840x2160.jpg) | [dispense](fly-forward-dispense-dispense-1920x1080.jpg) |
+| 69 | Reverse mode · aspirate 🆕 | [still](stop-reverse-aspirate-1920x1080.jpg) | [4K](stop-reverse-aspirate-3840x2160.jpg) | [draw](fly-reverse-aspirate-draw-1920x1080.jpg) |
+| 70 | Reverse mode · dispense 🆕 | [still](stop-reverse-dispense-1920x1080.jpg) | [4K](stop-reverse-dispense-3840x2160.jpg) | [dispense](fly-reverse-dispense-dispense-1920x1080.jpg) |
+| 71 | Repeat mode · aspirate once 🆕 | [still](stop-repeat-aspirate-1920x1080.jpg) | [4K](stop-repeat-aspirate-3840x2160.jpg) |  |
+| 72 | Repeat mode · dispense aliquots 🆕 | [still](stop-repeat-dispense-1920x1080.jpg) | [4K](stop-repeat-dispense-3840x2160.jpg) | [aliquot 1](fly-repeat-dispense-aliquot-1-1920x1080.jpg) · [aliquot 3](fly-repeat-dispense-aliquot-3-1920x1080.jpg) |
 
 The 4K stills are native 4K renders. On the M4 Air, a 4K screen gets an upscaled render of about 1080p class; see Performance below.
 
@@ -240,7 +333,7 @@ Checked in headless Chrome with the Metal GPU, with every non-local request bloc
    - Distances are shortened. The pore is closer to the gene than in a real nucleus, and the ribosome waits just outside the pore.
    - Transcription is shown as the polymerase moving along DNA that stays still.
    - Only 7 codons are translated before the chain folds.
-6. **Splicing is not shown.** Exon 1 is copied, and the mRNA that leaves the nucleus is the mature spliced mRNA. Introns and splicing are left out to keep the story to four ideas. Mention it verbally?
+6. ~~**Splicing is not shown.**~~ Now shown in the two-part lesson (stops 44–48).
 7. **Met is trimmed without a label.** During folding, the initiator Met is removed, because the mature β chain starts at Val. Add a small caption, or leave it unsaid?
 8. **The sickle stop** names sickle-cell haemoglobin and GAG → GTG. This may overlap with Part 2. Keep, soften to "one change", or drop the disease name?
 9. **The "rewind" device.** Going from a circulating red cell back in time to a developing cell in bone marrow is a narrative jump. Is the subtitle clear enough for your class?
@@ -253,7 +346,8 @@ Checked in headless Chrome with the Metal GPU, with every non-local request bloc
 Full notes are in [visual/README.md](../../visual/README.md#for-codex-shared-questions). In short:
 
 - Read questions from `visual/content/questions.json` through `visual/content/questions.mjs` (`studentView` for phones, `revealView` at the reveal). Retire the copies in `web/journey.js` (`options`) and `room/lesson.js` (`keys`).
-- Raise `web/controls.js` `last = 21` to 38.
+- Raise `web/controls.js` `last = 21` to **72** (38 on PR #8 alone).
 - Question stops are `q-A1` … ; their reveal stops are `a-A1` … . Open the poll at a question stop; release the key at its reveal stop (`presentation:stop` carries it there).
 - The stage now draws the options itself; drop the duplicate `#choices` overlay in `web/stage.js` (keep the QR invite).
-- Update `tests/journey*.js` (38 stops, 11 questions, 4 options each).
+- Update `tests/journey*.js` (72 stops, 11 questions, 4 options each; the new stop ids).
+- **New with the two-part lesson:** every public stop carries `part` (1 theory, 2 practical rehearsal); Part 2 starts at stage 62 (`part-2`). The question and reveal ids are unchanged; no question is asked in Part 2. Nothing in `web/`, `room/` or `server.js` was touched.

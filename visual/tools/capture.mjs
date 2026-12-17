@@ -54,9 +54,15 @@ if (mode === 'stills') {
     ['haemoglobin', 0.3, 'dive'], ['haemoglobin', 0.47, 'membrane'], ['haemoglobin', 0.6, 'crowd'], ['haemoglobin', 0.85, 'arrive'],
     ['haem-o2', 0.5, 'reveal'], ['sequence', 0.45, 'unspool'], ['erythroblast', 0.25, 'rewind'], ['erythroblast', 0.5, 'rewind2'],
     ['erythroblast', 0.7, 'marrow'], ['dna', 0.35, 'into-nucleus'], ['dna', 0.55, 'chromatin'], ['dna', 0.75, 'nucleosomes'],
-    ['q-B2', 0.6, 'factors-arrive'], ['q-B3', 0.25, 'polymerase-lands'], ['q-B3', 0.6, 'copying'],
-    ['mrna-export', 0.3, 'release'], ['mrna-export', 0.6, 'to-pore'], ['ribosome', 0.5, 'assembly'], ['translation', 0.5, 'elongation'],
-    ['folding', 0.3, 'fold'], ['folding', 0.55, 'fold2'], ['folding', 0.8, 'assemble'],
+    ['griffith', 0.5, 'to-bacteria'], ['griffith-mix', 0.5, 'heat'], ['griffith-question', 0.5, 'transform'],
+    ['q-B2', 0.6, 'factors-arrive'], ['initiation', 0.4, 'recruit'], ['initiation', 0.8, 'polymerase-lands'], ['elongation', 0.5, 'copying'],
+    ['many-polymerases', 0.5, 'trail'], ['termination', 0.5, 'let-go'], ['dna-vs-rna', 0.5, 'to-rna'],
+    ['cap-tail', 0.5, 'cap'], ['splicing', 0.45, 'loop-out'], ['splicing', 0.75, 'join'], ['mature-mrna', 0.4, 'lariat-leaves'],
+    ['mrna-export', 0.6, 'to-pore'], ['translation-start', 0.5, 'scanning'],
+    ['ribosome', 0.5, 'assembly'], ['translation', 0.5, 'elongation'], ['release', 0.3, 'cut'], ['release', 0.7, 'split'],
+    ['folding', 0.55, 'fold'], ['folding', 0.8, 'assemble'], ['part-2', 0.5, 'to-bench'], ['set-volume', 0.5, 'dial'],
+    ['forward-aspirate', 0.6, 'draw'], ['forward-dispense', 0.5, 'dispense'], ['reverse-aspirate', 0.6, 'draw'],
+    ['reverse-dispense', 0.5, 'dispense'], ['repeat-dispense', 0.3, 'aliquot-1'], ['repeat-dispense', 0.7, 'aliquot-3'],
   ];
   const shots = [
     ...stops.map((id, i) => [i, `stop-${id}`]),

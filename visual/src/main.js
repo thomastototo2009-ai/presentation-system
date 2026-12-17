@@ -11,10 +11,14 @@ import { createMoleculeWorld } from './moleculeWorld.js';
 import { loadBody, createBodyWorld } from './bodyWorld.js';
 import { createCellWorld } from './cellWorld.js';
 import { loadNano, createNanoWorld } from './nanoWorld.js';
+import { createGriffithWorld } from './griffithWorld.js';
+import { createRnaWorld } from './rnaWorld.js';
+import { createTermWorld } from './termWorld.js';
+import { createPipetteWorld } from './pipetteWorld.js';
 import { createPost } from './post.js';
 import { createLabels } from './labels.js';
 import { createDirector, STOPS } from './director.js';
-import { sceneL, stillness, cardOpacity, publicStop } from './story.js';
+import { sceneL, stillness, cardOpacity, publicStop, CHAPTERS } from './story.js';
 import { captionSpecs } from './captions.js';
 import { range, smooth, window4 } from './ease.js';
 
@@ -47,23 +51,26 @@ const blood = { ...bloodRaw, update: (t, L, u) => bloodRaw.update(t, Math.min(1.
 const mol = createMoleculeWorld({ hb, envTex, aspect });
 const cell = createCellWorld({ envTex, aspect });
 const nano = createNanoWorld({ nano: nanoData, envTex, aspect });
-const worlds = { body, blood, mol, cell, nano };
-// Which world draws which stretch of the journey (scene position L); neighbours overlap where
-// they cross-fade.
-const SPANS = [
-  { w: body, a: -1, b: 1.5 },
-  { w: blood, a: 1.36, b: 3.5 },
-  { w: mol, a: 3.36, b: 7.3 },
-  { w: cell, a: 7.12, b: 8.7 },
-  { w: nano, a: 8.55, b: 14.5 },
-  { w: mol, a: 14.36, b: 99 },
-];
+const griffith = createGriffithWorld({ envTex, aspect });
+const rnaW = createRnaWorld({ nano: nanoData, envTex, aspect });
+const term = createTermWorld({ nano: nanoData, envTex, aspect });
+const pipette = createPipetteWorld({ envTex, aspect });
+const worlds = { body, blood, mol, cell, nano, griffith, rna: rnaW, term, pipette };
+// Which world draws which stretch of the lesson (global L, see story.js CHAPTERS); neighbours
+// overlap where they cross-fade. Each world is updated with its own local L = L - off.
+const SPANS = CHAPTERS.map((c) => ({ w: worlds[c.world], a: c.a, b: c.b, off: c.off }));
 function worldsAt(L) {
   let k = SPANS.findIndex((sp) => L >= sp.a && L <= sp.b);
   if (k < 0) k = L < SPANS[0].a ? 0 : SPANS.length - 1;
-  const next = SPANS[k + 1];
-  if (next && L >= next.a) return { A: SPANS[k].w, B: next.w, mix: smooth(range(L, next.a, SPANS[k].b)) };
-  return { A: SPANS[k].w, B: SPANS[k].w, mix: 0 };
+  const cur = SPANS[k], next = SPANS[k + 1];
+  if (next && L >= next.a) return { A: cur.w, B: next.w, LA: L - cur.off, LB: L - next.off, mix: smooth(range(L, next.a, cur.b)) };
+  return { A: cur.w, B: cur.w, LA: L - cur.off, LB: L - cur.off, mix: 0 };
+}
+/** bloom trim per world at its local L: the nucleus and the DNA's glossy close-ups glare under full bloom */
+function bloomTrim(w, l) {
+  if (w === cell) return -0.14 * smooth(range(l, 8.3, 8.7));
+  if (w === nano) return -0.14 * (1 - smooth(range(l, 14.2, 14.4)));
+  return w.bloomTrim ? w.bloomTrim(l) : 0;
 }
 const post = createPost(renderer);
 const labels = createLabels(document.getElementById('labels'), document.getElementById('leaders'));
@@ -107,18 +114,18 @@ function frame(dt) {
   if (!director.frozen) time += dt * (1 - stillness(S));
   const user = director.viewFor(time);
 
-  const { A, B, mix } = worldsAt(L);
-  if (mix < 0.999) A.update(time, L, user);
-  if (mix > 0.001 && B !== A) B.update(time, L, user);
+  const { A, B, LA, LB, mix } = worldsAt(L);
+  if (mix < 0.999) A.update(time, LA, user);
+  if (mix > 0.001 && B !== A) B.update(time, LB, user);
   post.mixPass.worldA = A;
   post.mixPass.worldB = B;
   post.mixPass.mix = A === B ? 0 : mix;
-  post.mixPass.L = L;
+  post.mixPass.LA = LA; post.mixPass.LB = LB;
   post.mixPass.material.uniforms.uDim.value = cardOpacity(S) * 0.55;
 
   // bloom: gentle on the cells, stronger when the haem glows and the heart beats
   post.bloom.strength = 0.32 + window4(L, 4.3, 4.8, 5.0, 5.3) * 0.1 + window4(L, -1, 0, 0.6, 1.2) * 0.12
-    - window4(L, 8.3, 8.7, 14.2, 14.4) * 0.14; // the nucleus and DNA glossy close-ups glare under full bloom
+    + bloomTrim(A, LA) * (1 - mix) + bloomTrim(B, LB) * mix;
   post.final.uniforms.uTime.value = time;
   post.final.uniforms.uFlash.value = window4(L, 3.4, 3.46, 3.46, 3.56) * 0.12 + window4(L, 1.38, 1.44, 1.44, 1.52) * 0.1;
   post.render(dt);
@@ -215,7 +222,7 @@ if (ADAPTIVE) {
   // knock the resolution down for the whole show
   const cost = () => {
     let worst = 0;
-    for (const ws of [0, 4.5, 5, 6, ...['q-B2', 'transcription', 'mrna-export', 'ribosome', 'folding'].map((id) => STOPS.findIndex((st) => st.id === id))]) {
+    for (const ws of [0, 4.5, 5, 6, ...['q-B2', 'many-polymerases', 'splicing', 'prokaryotes', 'mrna-export', 'ribosome', 'polysome', 'folding', 'part-2', 'repeat-dispense'].map((id) => STOPS.findIndex((st) => st.id === id))]) {
       director.s = ws; frame(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let best = Infinity;
       for (let pass = 0; pass < 2; pass++) {
@@ -239,7 +246,7 @@ const startStop = Number(params.get('stop') ?? 0);
 director.s = startStop;
 if (CAPTURE) {
   window.__capture = {
-    mol, blood, worlds,
+    mol, blood, worlds, sceneL,
     step: (dt) => frame(dt),
     setS: (v) => { director.s = v; },
     next: () => director.next(),

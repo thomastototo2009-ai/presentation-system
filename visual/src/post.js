@@ -15,7 +15,7 @@ class WorldMixPass extends Pass {
     this.rtB = mk();
     // Two scale-worlds at a time. A world either paints its own opaque background
     // (scene.background) or is composited over its stage gradient (world.background(L)).
-    this.worldA = null; this.worldB = null; this.mix = 0; this.L = 0;
+    this.worldA = null; this.worldB = null; this.mix = 0; this.LA = 0; this.LB = 0; // LA / LB: each world's local L
     this.material = new THREE.ShaderMaterial({
       uniforms: {
         tA: { value: null }, tB: { value: null }, uMix: { value: 0 }, uAspect: { value: 1 },
@@ -45,14 +45,14 @@ class WorldMixPass extends Pass {
     this.needsSwap = false; // writes straight into the composer's read buffer
   }
   setSize(w, h) { this.rtA.setSize(w, h); this.rtB.setSize(w, h); this.material.uniforms.uAspect.value = w / h; }
-  renderWorld(renderer, world, rt, inner, outer) {
+  renderWorld(renderer, world, rt, inner, outer, L) {
     renderer.setRenderTarget(rt);
     if (world.scene.background) {
       renderer.setClearColor(world.scene.background, 1);
       inner.setRGB(0, 0, 0); outer.setRGB(0, 0, 0);
     } else {
       renderer.setClearColor(0x000000, 0);
-      const bg = world.background(this.L);
+      const bg = world.background(L);
       inner.copy(bg.inner); outer.copy(bg.outer);
     }
     renderer.clear();
@@ -61,8 +61,8 @@ class WorldMixPass extends Pass {
   render(renderer, writeBuffer, readBuffer) {
     const u = this.material.uniforms;
     const prevClear = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha();
-    if (this.mix < 0.999) this.renderWorld(renderer, this.worldA, this.rtA, u.uBgAi.value, u.uBgAo.value);
-    if (this.mix > 0.001) this.renderWorld(renderer, this.worldB, this.rtB, u.uBgBi.value, u.uBgBo.value);
+    if (this.mix < 0.999) this.renderWorld(renderer, this.worldA, this.rtA, u.uBgAi.value, u.uBgAo.value, this.LA);
+    if (this.mix > 0.001) this.renderWorld(renderer, this.worldB, this.rtB, u.uBgBi.value, u.uBgBo.value, this.LB);
     renderer.setClearColor(prevClear, prevAlpha);
     u.tA.value = this.rtA.texture;
     u.tB.value = this.rtB.texture;
