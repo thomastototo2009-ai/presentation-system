@@ -84,7 +84,8 @@ export function createNanoWorld({ nano, envTex, aspect }) {
   pts.push(new THREE.Vector3(-1780, -170, -260), new THREE.Vector3(-1680, -120, -190));
   pts.push(...wrap(H1, A1, new THREE.Vector3(-1, 0, -0.6)));
   pts.push(new THREE.Vector3(-1380, 10, -60));
-  pts.push(...wrap(H2, A2, new THREE.Vector3(-0.8, -0.3, -0.6)));
+  const wrap2 = wrap(H2, A2, new THREE.Vector3(-0.8, -0.3, -0.6)); // kept: the 'nucleosomeDNA' label sits on it
+  pts.push(...wrap2);
   pts.push(new THREE.Vector3(-980, 40, 40), new THREE.Vector3(-820, 20, 20));
   for (let x = -660; x <= 1500; x += 120) pts.push(new THREE.Vector3(x, Math.sin(x / 520) * 36, Math.cos(x / 700) * 30 - 30));
   const dnaCurve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
@@ -572,7 +573,8 @@ export function createNanoWorld({ nano, envTex, aspect }) {
   // ------------------------------------------------------------ label anchors
   function anchor(name) {
     if (name === 'gene') return bpCentre(TSS + 12).clone().add(new THREE.Vector3(0, 10, 0));
-    if (name === 'nucleosome') return H2.clone().add(new THREE.Vector3(0, 40, 0));
+    if (name === 'histone') return H2.clone().addScaledVector(A2.clone().normalize(), -30); // pink core, below the wraps
+    if (name === 'nucleosomeDNA') return wrap2[94].clone(); // outer edge of the wrap, against the background
     if (name.startsWith('coding')) { const i = ATG + Number(name.slice(6)); const b = SEQ[i]; return atomAt(new THREE.Vector3(), F[i], theta(i), strandAtoms(tpl, 'a', b).C1, 0.7); }
     if (name.startsWith('template')) { const i = ATG + Number(name.slice(8)); const b = COMPLEMENT[SEQ[i]]; return atomAt(new THREE.Vector3(), F[i], theta(i), strandAtoms(tpl, 'b', b).C1, 0.7); }
     if (name === 'polymerase') return polToWorld(PA.body);

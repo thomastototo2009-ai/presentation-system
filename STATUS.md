@@ -14,6 +14,7 @@ Updated 17 December 2026
 - **The approved question set is built, awaiting Thomas's retest.** It is on branch `phase2/transcription-checkpoints` ([PR #8](https://github.com/thomastototo2009-ai/presentation-system/pull/8)), unmerged. The journey now has 38 stops.
   - Thomas approved all 11 questions (Q-A1 to Q-A5, Q-B1 to Q-B6). Every one is multiple choice: the picture freezes, the card shows options A–D, and **next** reveals the correct option and its reveal line.
   - **One shared file is the single source of truth:** `visual/content/questions.json`, read through `visual/content/questions.mjs`. Phones get `studentView` (no key); `revealView` is released only at the reveal stop.
+  - Two fixes from Thomas's first review: Q-B5's phone text no longer carries a stage direction, and the DNA stop now labels the pink core "Histone proteins" and points "DNA wrapped around" at the DNA.
   - Both pairing questions are kept as a callback: Q-A3 (DNA to DNA) and Q-B5 (DNA to mRNA). Q-A5 shows a full codon chart.
   - A scene shows transcription factors binding the real HBB promoter boxes (Q-B2).
   - Q-B1 to Q-B6 are adapted from HHMI BioInteractive (CC BY-NC-SA 4.0, recorded in [visual/CREDITS.md](visual/CREDITS.md)).

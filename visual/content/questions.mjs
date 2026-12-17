@@ -10,6 +10,8 @@
 // (the strands and codon-chart diagrams); it is not part of the student or reveal views.
 import data from './questions.json' with { type: 'json' };
 
+const STAGE_NOTE = /\blabel(?:led)? (?:it |this )?as\b|\bpresenter\b|\bstage direction\b|\bon (?:the )?slide\b/i;
+
 export function validate(list) {
   const ids = new Set(), codes = new Set();
   for (const q of list) {
@@ -27,6 +29,9 @@ export function validate(list) {
       throw new Error(`${where}: correct_index must be 0-3`);
     if (typeof q.reveal_en !== 'string' || !q.reveal_en.trim()) throw new Error(`${where}: missing reveal_en`);
     if (q.figure && !['strands', 'codons'].includes(q.figure.type)) throw new Error(`${where}: unknown figure type`);
+    // phones show stem, context and options as written: no notes meant for the presenter or the screen
+    for (const t of [q.stem_en, q.context_en ?? '', ...q.options_en])
+      if (STAGE_NOTE.test(t)) throw new Error(`${where}: phone text holds a presenter note: "${t}"`);
   }
   return list;
 }

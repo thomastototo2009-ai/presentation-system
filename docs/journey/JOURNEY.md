@@ -138,20 +138,20 @@ The positions come from our NG_059281.1 sequence. RNA polymerase then lands besi
 
 **Checks on this branch:**
 
-- **Shared file.** `npm run test:questions`: 8 of 8 passed. All 11 approved keys; student views carry no `correct_index`, `reveal_en` or `figure`; public stop data has no key until its reveal stop; both pairing answers and the codon translation are checked against base-pairing rules and the standard genetic code.
+- **Shared file.** `npm run test:questions`: 9 of 9 passed. All 11 approved keys; student views carry no `correct_index`, `reveal_en` or `figure`; public stop data has no key until its reveal stop; both pairing answers and the codon translation are checked against base-pairing rules and the standard genetic code.
 - **Advance test.** `npm run test:advance` across all 38 stops: **all passed**. One press of next per stop (1 → 38), then previous all the way back: 74 of 74 landed on the adjacent stop and stayed still for 10 s. Also a held key, three quick presses, a mid-flight reversal, 74 single `applyState` stage changes (each held 10 s) and one `applyState` jump.
 - **Secrecy in the browser** (new section 7 of the advance test): passed. `window.presentation.stops` holds student views only; at each of the 11 questions the card in the page has no marked option and no reveal line; on arrival at each reveal stop the event carries the key and the correct option lights.
+- **Fixes after the first review (Thomas, 17 December).** Q-B5's `context_en` now reads only "Template DNA strand (3' to 5'): TAGCCA"; the stage direction is gone, and the file check now refuses presenter notes in any text a phone shows. At the DNA stop, the pink octamer is labelled **Histone proteins** and **DNA wrapped around** points at the DNA wound round it (before, "Wrapped around histones" pointed at the pink core).
 - **Stills reviewed** at 720p and 1080p: every question and reveal card, the strands figures (Q-A3, Q-B5), the codon chart (Q-A5) and a mid-reveal frame.
 - **Performance: not measured on this version.** The perf run happened with the Mac on battery at 6 %, where Chrome caps at 30 fps (every stop read exactly 30.0, including the simplest), so it says nothing about the GPU. The scenes are unchanged from the 33-stop version, which held 60 fps at 4K adaptive on every new stop. The cards are HTML; the codon chart adds about 130 small text elements, shown only at Q-A5. **Re-run `npm run capture:perf` on mains power with other apps closed before the lesson.**
 
 **Needs your judgement (questions):**
 
-1. **Q-B5's `context_en` holds a stage direction.** It reads "Template DNA strand (3' to 5'): TAGCCA — label as template strand on screen". The screen draws a figure instead, but phones are sent `context_en` as text, so students would read "— label as template strand on screen". Suggest "Template DNA strand (3' to 5'): TAGCCA". The file has not been changed; it is yours to edit.
-2. **Screen typography.** The file's plain `'` and `"` are shown on screen as primes (3′, 5′), apostrophes (’) and curly quotes. The file itself is unchanged.
-3. **"Question n of 11"** is numbered in journey order (Q-B1 is question 3). Keep the counter, or show the codes?
-4. **"Over 3 billion base pairs … in one cell"** (Q-B2). About 3.1 billion is one copy of the genome. A body cell carries two copies, about 6.2 billion, so the sentence is true but understated.
-5. **Density.** From the DNA stop to the mRNA leaving the nucleus, 16 of the 20 stops are question or reveal stops. Is that the right pace for the lesson?
-6. **Licence condition** (see CREDITS): Q-B1 to Q-B6 are adapted from HHMI BioInteractive under CC BY-NC-SA 4.0: non-commercial use, credit to HHMI BioInteractive, and the same licence if the questions are shared on. Q-A1 to Q-A5 are recorded as yours.
+1. **Screen typography.** The file's plain `'` and `"` are shown on screen as primes (3′, 5′), apostrophes (’) and curly quotes. The file itself is unchanged.
+2. **"Question n of 11"** is numbered in journey order (Q-B1 is question 3). Keep the counter, or show the codes?
+3. **"Over 3 billion base pairs … in one cell"** (Q-B2). About 3.1 billion is one copy of the genome. A body cell carries two copies, about 6.2 billion, so the sentence is true but understated.
+4. **Density.** From the DNA stop to the mRNA leaving the nucleus, 16 of the 20 stops are question or reveal stops. Is that the right pace for the lesson?
+5. **Licence condition** (see CREDITS): Q-B1 to Q-B6 are adapted from HHMI BioInteractive under CC BY-NC-SA 4.0: non-commercial use, credit to HHMI BioInteractive, and the same licence if the questions are shared on. Q-A1 to Q-A5 are recorded as yours.
 
 ## Proven on screen
 

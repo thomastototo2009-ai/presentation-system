@@ -2,7 +2,7 @@
 // nothing that leaves the scene carries a key before its reveal stop.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { questions, studentView, revealView, validate } from './questions.mjs';
+import { questions, byCode, studentView, revealView, validate } from './questions.mjs';
 import { aminoAcid } from '../src/geneticCode.js';
 import { STOPS, publicStop } from '../src/story.js';
 
@@ -49,6 +49,11 @@ test('the phone text names the sequence the screen draws', () => {
   }
 });
 
+test('phone text is plain student text (Q-B5 context without the stage direction)', () => {
+  assert.equal(byCode('Q-B5').context_en, "Template DNA strand (3' to 5'): TAGCCA");
+  for (const q of questions) assert.ok(!/label as|—\s*label/i.test(studentView(q).context_en ?? ''), q.code);
+});
+
 test('the science checks out', () => {
   const DNA = { A: 'T', T: 'A', C: 'G', G: 'C' }, RNA = { A: 'U', T: 'A', C: 'G', G: 'C' };
   const pair = (seq, map) => [...seq].map((b) => map[b] ?? b).join('');
@@ -68,5 +73,6 @@ test('validate rejects bad records', () => {
   assert.throws(() => validate([{ ...ok, correct_index: 4 }]));
   assert.throws(() => validate([{ ...ok, reveal_en: '' }]));
   assert.throws(() => validate([ok, { ...ok, id: 'y' }]));
+  assert.throws(() => validate([{ ...ok, context_en: 'TAGCCA — label as template strand on screen' }]));
   assert.doesNotThrow(() => validate([ok]));
 });

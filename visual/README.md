@@ -36,7 +36,7 @@ There are **11 questions**, all multiple choice (A–D), all approved by Thomas.
 | 10–11 | ❓ Q-A2 + ✅ | 1.1 s + 0.8 s | "…If just one is wrong, what can happen?" → C, shape and function can change. |
 | 12 | One wrong amino acid | 3.4 s | Bead 6 turns amber: Glu → Val, sickle-cell haemoglobin; GAG → GTG. |
 | 13 | Where the instructions live | 7.4 s | Rewind to bone marrow. A young red cell (erythroblast) still has its nucleus; beside it, a mature red cell has none. |
-| 14 | DNA | 6.4 s | Into the nucleus, past chromatin, to the β-globin gene leaving its nucleosomes. |
+| 14 | DNA | 6.4 s | Into the nucleus, past chromatin, to the β-globin gene leaving its nucleosomes. Labels: Histone proteins (the pink core), DNA wrapped around, β-globin gene. |
 | 15–16 | ❓ Q-B1 + ✅ | 1.1 s + 0.8 s | "What characteristics describe a gene?" → D, all of these. |
 | 17–18 | ❓ Q-A3 + ✅ | 1.1 s + 0.8 s | Strands figure: template 3′ TAC AAA CCG ATT 5′. "What is the sequence of the opposite DNA strand?" → A, ATG TTT GGC TAA. |
 | 19 | Base pairs | 3.8 s | Close-up of the coloured pairs: A–T, C–G. |
@@ -55,7 +55,7 @@ There are **11 questions**, all multiple choice (A–D), all approved by Thomas.
 
 ### Shared question file
 
-`content/questions.json` is the **single source of truth** for the questions, on screen and on phones. It is Thomas's approved file, unchanged except for a screen-only `figure` on Q-A3, Q-B5 and Q-A5 (the data for the strands and codon-chart drawings). Read it only through `content/questions.mjs`:
+`content/questions.json` is the **single source of truth** for the questions, on screen and on phones. It is Thomas's approved file, unchanged except for a screen-only `figure` on Q-A3, Q-B5 and Q-A5 (the data for the strands and codon-chart drawings) and one fix Thomas asked for: Q-B5's `context_en` lost its stage direction ("— label as template strand on screen"). `validate` now refuses presenter notes in any text a phone shows. Read it only through `content/questions.mjs`:
 
 | Export | Gives | Where it may go |
 |---|---|---|
