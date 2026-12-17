@@ -14,7 +14,7 @@ import { loadNano, createNanoWorld } from './nanoWorld.js';
 import { createPost } from './post.js';
 import { createLabels } from './labels.js';
 import { createDirector, STOPS } from './director.js';
-import { sceneL, stillness } from './story.js';
+import { sceneL, stillness, cardOpacity, publicStop } from './story.js';
 import { captionSpecs } from './captions.js';
 import { range, smooth, window4 } from './ease.js';
 
@@ -68,7 +68,8 @@ function worldsAt(L) {
 const post = createPost(renderer);
 const labels = createLabels(document.getElementById('labels'), document.getElementById('leaders'));
 const director = createDirector({
-  onStop: (i) => dispatchEvent(new CustomEvent('presentation:stop', { detail: { index: i, ...STOPS[i] } })),
+  // public data only: a question stop carries its student view; a reveal stop carries the key, now that it is reached
+  onStop: (i) => dispatchEvent(new CustomEvent('presentation:stop', { detail: { index: i, ...publicStop(STOPS[i], { revealed: true }) } })),
 });
 
 function resize() {
@@ -113,8 +114,7 @@ function frame(dt) {
   post.mixPass.worldB = B;
   post.mixPass.mix = A === B ? 0 : mix;
   post.mixPass.L = L;
-  const q = STOPS.reduce((m, st, i) => (st.question ? Math.max(m, smooth(range(S, i - 0.5, i)) * (1 - smooth(range(S, i, i + 0.18)))) : m), 0);
-  post.mixPass.material.uniforms.uDim.value = q * 0.55;
+  post.mixPass.material.uniforms.uDim.value = cardOpacity(S) * 0.55;
 
   // bloom: gentle on the cells, stronger when the haem glows and the heart beats
   post.bloom.strength = 0.32 + window4(L, 4.3, 4.8, 5.0, 5.3) * 0.1 + window4(L, -1, 0, 0.6, 1.2) * 0.12
@@ -141,7 +141,7 @@ function hudTick(dt) {
 // ---------------------------------------------------------------- public API for the control layer
 let lastStage = null;
 window.presentation = {
-  stops: STOPS.map((x) => ({ ...x })),
+  stops: STOPS.map((x) => publicStop(x)), // never includes a key
   next: () => director.next(),
   previous: () => director.previous(),
   goTo: (i) => director.goTo(i),
@@ -171,7 +171,7 @@ window.presentation = {
     director.setFrozen(!!st.frozen);
   },
   renderInfo: () => ({ width: renderer.domElement.width, height: renderer.domElement.height, scale: renderScale }),
-  state: () => ({ stop: director.stop, id: STOPS[director.stop].id, name: STOPS[director.stop].name, question: !!STOPS[director.stop].question, s: director.s, transitioning: director.transitioning, frozen: director.frozen }),
+  state: () => ({ stop: director.stop, id: STOPS[director.stop].id, name: STOPS[director.stop].name, question: !!STOPS[director.stop].question, reveal: !!STOPS[director.stop].reveal, qid: STOPS[director.stop].qid, s: director.s, transitioning: director.transitioning, frozen: director.frozen }),
 };
 
 // ---------------------------------------------------------------- keyboard / mouse backup
@@ -215,7 +215,7 @@ if (ADAPTIVE) {
   // knock the resolution down for the whole show
   const cost = () => {
     let worst = 0;
-    for (const ws of [0, 4.5, 5, 6, 16, 17, 20]) {
+    for (const ws of [0, 4.5, 5, 6, ...['q-B2', 'transcription', 'mrna-export', 'ribosome', 'folding'].map((id) => STOPS.findIndex((st) => st.id === id))]) {
       director.s = ws; frame(0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
       let best = Infinity;
       for (let pass = 0; pass < 2; pass++) {

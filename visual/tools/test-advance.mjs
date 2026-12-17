@@ -1,7 +1,7 @@
 // Stage-advance test: one input = exactly one stop, then hold indefinitely.
 //   node tools/test-advance.mjs            full test (every stop forward and back, 10 s hold each)
 //   node tools/test-advance.mjs --quick    1 s holds and only the first and last few stops
-//   node tools/test-advance.mjs --hold 10 --only repeat,double,reverse,apply
+//   node tools/test-advance.mjs --hold 10 --only repeat,double,reverse,apply,secrecy
 // Starts its own offline server on a spare port and drives the real page in Chrome (Metal GPU),
 // using real key events through the page's own keyboard handler and the public applyState().
 import puppeteer from 'puppeteer-core';
@@ -163,6 +163,35 @@ if (want('apply')) {
   const st = await state(p2), tr = await trace(p2);
   if (st.stop === 8 && tr.min >= 7 - 1e-6) pass(`jump cut to stop 8 (stage 8) and flew 8 -> 9 only (s range ${tr.min.toFixed(2)}–${tr.max.toFixed(2)})`);
   else fail(`jump: landed ${st.stop + 1}, s range ${tr.min.toFixed(2)}–${tr.max.toFixed(2)}`);
+}
+
+if (want('secrecy')) {
+  console.log('7. secrecy: no key leaves the scene, or enters the page, before its reveal stop');
+  const p3 = await openPage('input=none');
+  const SECRET = /correct_index|reveal_en|"figure"/;
+  const leak = await p3.evaluate(() => JSON.stringify(window.presentation.stops));
+  if (SECRET.test(leak)) fail('window.presentation.stops carries a key'); else pass('window.presentation.stops: student views only');
+  const qs = await p3.evaluate(() => window.presentation.stops.map((s, i) => [i, s.id, s.question ? 1 : 0, s.reveal ? 1 : 0]).filter((x) => x[2]));
+  let bad = 0;
+  for (const [i, id] of qs) {
+    // stand on the question with the card fully up: the card must hold no marked option and no reveal line
+    await p3.evaluate((v) => { window.presentation.goTo(v); }, i);
+    await settle(p3);
+    const dom = await p3.evaluate(() => [...document.querySelectorAll('.choice')].map((el) => ({ op: +el.style.opacity, correct: el.querySelectorAll('.opt.correct, .cc-l.hl, .am').length, why: el.querySelector('.why')?.textContent ?? '' })));
+    // the card on screen holds nothing; cards of questions not yet reached are masked too
+    const up = dom.filter((d) => d.op > 0.5);
+    if (up.length !== 1 || up[0].correct || up[0].why) { bad++; fail(`${id}: answer in the page before the reveal`); }
+    if (i === qs[0][0] && dom.some((d) => d.correct || d.why)) { bad++; fail('a later question is already marked in the page'); }
+    // advance to the reveal: the event on arrival carries the key
+    await p3.evaluate(() => { window.__last = null; addEventListener('presentation:stop', (e) => { window.__last = e.detail; }, { once: true }); window.presentation.next(); });
+    await settle(p3);
+    const det = await p3.evaluate(() => window.__last);
+    if (!det?.reveal || !Number.isInteger(det?.answer?.correct_index)) { bad++; fail(`${id}: reveal event lacks the answer`); }
+    const shown = await p3.evaluate(() => document.querySelectorAll('.choice .opt.correct').length);
+    if (!shown) { bad++; fail(`${id}: correct option not marked at its reveal`); }
+  }
+  if (!bad) pass(`${qs.length} questions: no answer in the page before the reveal; the reveal event carries the key and the option lights`);
+  await p3.close();
 }
 
 await browser.close();

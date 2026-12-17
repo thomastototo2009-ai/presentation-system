@@ -240,6 +240,72 @@
     "wrapPitch": 26,
     "wrapTurns": 1.67
    }
+  },
+  "tfSaddle": {
+   "surface": {
+    "positions": {
+     "offset": 6545016,
+     "length": 17562,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 6615264,
+     "length": 17562,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 6685512,
+     "length": 35100,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 6825912,
+     "length": 5854,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 5854,
+    "triangleCount": 11700
+   },
+   "anchors": {
+    "top": [
+     0,
+     44,
+     0
+    ]
+   }
+  },
+  "tf": {
+   "surface": {
+    "positions": {
+     "offset": 6831768,
+     "length": 8130,
+     "type": "Float32Array"
+    },
+    "normals": {
+     "offset": 6864288,
+     "length": 8130,
+     "type": "Float32Array"
+    },
+    "indices": {
+     "offset": 6896808,
+     "length": 16236,
+     "type": "Uint32Array"
+    },
+    "ao": {
+     "offset": 6961752,
+     "length": 2710,
+     "type": "Uint8Array"
+    },
+    "vertexCount": 2710,
+    "triangleCount": 5412
+   },
+   "anchors": {
+    "top": [
+     0,
+     36,
+     0
+    ]
+   }
   }
  },
  "bin": "machines.bin"

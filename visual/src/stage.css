@@ -37,5 +37,72 @@ canvas#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: 
 .question .eyebrow { font-size: 2.1vh; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #8fd8ff; margin-bottom: 2.2vh; }
 .question .qt { font-size: 5.6vh; font-weight: 600; letter-spacing: -0.018em; line-height: 1.18; }
 
+/* question card (content/questions.json): question + options A-D; the reveal (--r: 0 -> 1) lights
+   the correct option, dims the others and opens the reveal line beneath. Before the reveal the
+   markup holds no answer; the revealed markup is swapped in at --r ~ 0 with an identical layout. */
+.choice { position: absolute; left: 50%; top: 5vh; width: 76vw; box-sizing: border-box; padding: 3vh 3vw 3.2vh; text-align: center;
+  border-radius: 2.4vh; background: rgba(9, 13, 30, 0.84); border: 0.12vh solid rgba(150, 180, 255, 0.16);
+  box-shadow: 0 2vh 8vh rgba(0, 0, 0, 0.45); will-change: opacity, transform; --r: 0; }
+.choice .eyebrow { font-size: 2.1vh; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #8fd8ff; margin-bottom: 1.8vh; }
+.choice .ctx { font-size: 2.6vh; color: rgba(255, 255, 255, 0.7); margin-bottom: 1.2vh; }
+.choice .qt { font-size: 4.4vh; font-weight: 600; letter-spacing: -0.016em; line-height: 1.2; text-wrap: balance; }
+.choice.long .qt { font-size: 3.7vh; }
+.choice .opts { display: grid; gap: 1.6vh 2vw; margin: 3.4vh auto 0; max-width: 70vw; }
+.choice .opts.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choice .opt { position: relative; display: flex; align-items: center; gap: 1.4vh; text-align: left; font-size: 3.1vh; font-weight: 500;
+  padding: 1.5vh 2vh; border-radius: 1.4vh; background: rgba(28, 38, 70, 0.95); border: 0.18vh solid rgba(160, 190, 255, 0.28);
+  opacity: calc(1 - 0.62 * var(--r)); }
+.choice .opts.lo .opt { font-size: 2.7vh; line-height: 1.25; padding: 1.3vh 1.8vh; }
+.choice .opt .k { flex: none; width: 4.4vh; height: 4.4vh; border-radius: 50%; display: grid; place-items: center;
+  font-size: 2.5vh; font-weight: 700; color: #0b1020; background: #8fd8ff; }
+.choice .opt.correct { opacity: 1; }
+.choice .opt.correct::after { content: '✓'; position: absolute; inset: -0.18vh; border-radius: 1.4vh; border: 0.36vh solid #5ff0a8;
+  background: rgba(60, 220, 150, 0.16); box-shadow: 0 0 3vh rgba(70, 240, 160, 0.35); opacity: var(--r);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 2vh; font-size: 3.4vh; font-weight: 700; color: #5ff0a8; }
+.choice .opt.correct > span:last-child { padding-right: 3.4vh; }
+.choice .opt.correct .k { background: color-mix(in srgb, #8fd8ff calc(100% - var(--r) * 100%), #5ff0a8); }
+/* the reveal line opens beneath the options (grows from nothing, so the swap never jumps) */
+.choice .why { margin: calc(var(--r) * 2.6vh) auto 0; max-width: 64vw; max-height: calc(var(--r) * 12vh); overflow: hidden;
+  font-size: 2.9vh; line-height: 1.3; color: #d9fbe9; opacity: var(--r); text-wrap: balance; }
+
+/* strands figure (pairing questions): template strand given, answer strand as ? cells */
+.choice .diagram { display: inline-grid; grid-template-columns: auto auto auto auto; align-items: center; gap: 1vh 0;
+  margin: 2.8vh auto 0; padding: 1.6vh 2.4vh; border-radius: 1.4vh; background: rgba(10, 16, 34, 0.6); }
+.choice .lab { font-size: 2.4vh; font-weight: 600; text-align: right; padding-right: 1.6vh; color: rgba(255, 255, 255, 0.85); white-space: nowrap; }
+.choice .end { font-size: 2.3vh; color: rgba(255, 255, 255, 0.55); padding: 0 0.9vh; }
+.choice .diagram .seq { display: flex; gap: 0.5vh; }
+.choice .diagram .gap { width: 1.4vh; }
+.choice .diagram .b { position: relative; width: 4.4vh; height: 4.6vh; display: grid; place-items: center; font-size: 3.5vh; font-weight: 700;
+  border-radius: 0.8vh; background: rgba(255, 255, 255, 0.06); }
+.choice .qm { position: absolute; opacity: calc(1 - var(--r)); color: rgba(255, 255, 255, 0.45); }
+.choice .am { opacity: var(--r); }
+
+/* codons figure + codon chart (wide card: question on the left, chart on the right) */
+.choice.wide { width: 92vw; top: 4vh; padding: 2.8vh 2.4vw 3vh; }
+.choice .cols { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2.4vw; align-items: start; }
+.choice .cols .opts { max-width: none; margin-top: 3vh; }
+.choice .cols .why { max-width: none; }
+.choice .codons { display: inline-flex; align-items: flex-start; gap: 1.2vh; margin: 2.8vh auto 0; padding: 1.6vh 2.4vh;
+  border-radius: 1.4vh; background: rgba(10, 16, 34, 0.6); }
+.choice .codons .lab, .choice .codons .end { line-height: 5vh; }
+.choice .codon { display: grid; justify-items: center; gap: 0.8vh; }
+.choice .codon .cl { font-size: 3.6vh; font-weight: 700; letter-spacing: 0.08em; padding: 0.5vh 1vh; border-radius: 0.8vh;
+  background: rgba(255, 255, 255, 0.06); }
+.choice .codon .aa { position: relative; display: grid; place-items: center; height: 3.4vh; min-width: 7vh; font-size: 2.6vh;
+  font-weight: 700; color: #5ff0a8; }
+.choice .cchart { text-align: left; padding: 1.6vh 1.6vh 1.2vh; border-radius: 1.4vh; background: rgba(10, 16, 34, 0.6); }
+.choice .cc-t { font-size: 2vh; font-weight: 600; color: rgba(255, 255, 255, 0.85); margin-bottom: 1vh; }
+.choice .cc-t span { font-weight: 400; color: rgba(255, 255, 255, 0.5); }
+.choice .cc-g { display: grid; grid-template-columns: 3vh repeat(4, auto); gap: 0.45vh; }
+.choice .cc-h, .choice .cc-f { display: grid; place-items: center; font-size: 2.1vh; }
+.choice .cc-h { padding-bottom: 0.3vh; }
+.choice .cc-c { padding: 0.5vh 0.6vh; border-radius: 0.7vh; background: rgba(255, 255, 255, 0.05); }
+.choice .cc-l { display: flex; gap: 0.9vh; padding: 0 0.5vh; border-radius: 0.5vh; font-size: 2.05vh; line-height: 2.7vh; white-space: nowrap; }
+.choice .cc-k { font-family: ui-monospace, Menlo, monospace; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.8); }
+.choice .cc-a { color: rgba(255, 255, 255, 0.6); min-width: 4.2vh; }
+.choice .cc-a.stop { color: #ff9aa4; }
+.choice .cc-l.hl { background: rgba(60, 220, 150, calc(var(--r) * 0.3)); box-shadow: inset 0 0 0 calc(var(--r) * 0.2vh) #5ff0a8; }
+.choice .cc-l.hl .cc-a, .choice .cc-l.hl .cc-k { color: color-mix(in srgb, #5ff0a8 calc(var(--r) * 100%), rgba(255, 255, 255, 0.8)); }
+
 #hud { position: fixed; right: 1vw; top: 1vh; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #8f8;
   background: rgba(0,0,0,0.55); padding: 6px 8px; border-radius: 4px; white-space: pre; }

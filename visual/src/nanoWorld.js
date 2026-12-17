@@ -2,7 +2,10 @@
 //   8.55-9  into the nucleus: DNA wrapped on histones, then the beta-globin gene
 //   9       DNA (real genomic sequence, NCBI RefSeqGene NG_059281.1; helix from PDB 1BNA)
 //   10      Base pairs at the start codon (coding ATG GTG / template TAC CAC)
-//   10-11   RNA polymerase lands at the transcription start and copies the gene into mRNA
+//   10-10.25 transcription factors bind the promoter at its real boxes (CACCC -88, CCAAT -74,
+//           TATA -29 relative to the transcription start)
+//   10.28-11 RNA polymerase lands at the transcription start and copies the gene into mRNA
+//   10.7    mid-transcription checkpoint
 //   11      Transcription: U replaces T
 //   11-12   transcript released; the mRNA travels to a nuclear pore and threads through
 //   12      mRNA leaves the nucleus
@@ -29,6 +32,7 @@ export async function loadNano() {
 
 export const NANO_COLORS = {
   polymerase: new THREE.Color('#f2b541'),
+  factor: new THREE.Color('#4fd6a8'),
   ssu: new THREE.Color('#58c4e6'),
   lsu: new THREE.Color('#7186f0'),
   trna: new THREE.Color('#ff9a55'),
@@ -80,7 +84,8 @@ export function createNanoWorld({ nano, envTex, aspect }) {
   pts.push(new THREE.Vector3(-1780, -170, -260), new THREE.Vector3(-1680, -120, -190));
   pts.push(...wrap(H1, A1, new THREE.Vector3(-1, 0, -0.6)));
   pts.push(new THREE.Vector3(-1380, 10, -60));
-  pts.push(...wrap(H2, A2, new THREE.Vector3(-0.8, -0.3, -0.6)));
+  const wrap2 = wrap(H2, A2, new THREE.Vector3(-0.8, -0.3, -0.6)); // kept: the 'nucleosomeDNA' label sits on it
+  pts.push(...wrap2);
   pts.push(new THREE.Vector3(-980, 40, 40), new THREE.Vector3(-820, 20, 20));
   for (let x = -660; x <= 1500; x += 120) pts.push(new THREE.Vector3(x, Math.sin(x / 520) * 36, Math.cos(x / 700) * 30 - 30));
   const dnaCurve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
@@ -166,6 +171,26 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     pol.position.copy(f.c).addScaledVector(f.T, (at - i) * RISE).sub(v3(PA.active).applyQuaternion(polQuat));
   }
   const polToWorld = (p) => v3(p).applyQuaternion(pol.quaternion).add(pol.position);
+
+  // ------------------------------------------------------------ transcription factors
+  // stylised factors on the real HBB promoter boxes (bp relative to the transcription start):
+  // CACCC box (-90..-86), CCAAT box (-76..-72), TATA box (CATAAAA, -32..-26)
+  const FACTORS = [
+    { at: TSS - 88, geo: 'tf', phase: 0.3, delay: 0.0, from: new THREE.Vector3(-160, 240, 120) },
+    { at: TSS - 74, geo: 'tf', phase: 2.2, delay: 0.035, from: new THREE.Vector3(-60, -220, 200) },
+    { at: TSS - 29, geo: 'tfSaddle', phase: 0.0, delay: 0.07, from: new THREE.Vector3(80, 260, 160) },
+  ].map((d) => {
+    const geo = surfaceGeometry(M[d.geo].surface, view);
+    const mat = moleculeMaterial(NANO_COLORS.factor, { rim: '#d6fff0', env: 0.6 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 3;
+    const f = F[d.at];
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.T, f.N, f.B));
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(f.T, theta(d.at) + d.phase));
+    mesh.quaternion.copy(q);
+    scene.add(mesh);
+    return { ...d, mesh, mat, bound: f.c.clone(), top: v3(M[d.geo].anchors.top) };
+  });
 
   // exit path in polymerase-local coordinates (static): exit channel, then a loose arc upward
   const exitLocal = (() => {
@@ -321,8 +346,17 @@ export function createNanoWorld({ nano, envTex, aspect }) {
   const fA = F[ATG + 2];
   const side = fA.N.clone().cross(fA.T).normalize(); // perpendicular to the axis
   const POL_END = ATG + 30; // polymerase active site at the transcription stop
+  /** polymerase active site (bp) at scene position L: copies TSS -> POL_END over 10.45-10.95,
+   *  then keeps going (off the gene window) after the transcription stop */
+  function actAt(L) {
+    const copy = smoother(range(L, 10.45, 10.95)) + range(L, 11.05, 11.5) * 4;
+    return TSS + 2 + copy * (POL_END - TSS - 2);
+  }
+  posePolymerase(actAt(10.7));
+  const polMid = pol.position.clone();
   posePolymerase(POL_END);
   const polStop = pol.position.clone();
+  const promoterC = bpCentre(TSS - 42);
   const exitStop = polToWorld(PA.rnaExit);
   const riboC = riboToWorld([0, 60, 0]);
   const keys = keyPath([
@@ -330,7 +364,8 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     { L: 8.75, pos: H2.clone().add(new THREE.Vector3(-120, 160, 420)), tgt: H2.clone().add(new THREE.Vector3(120, 0, 0)) },
     { L: 9, stop: true, pos: dnaStopPos, tgt: dnaStopTgt.clone() },
     { L: 10, stop: true, pos: atgC.clone().addScaledVector(side, 118), tgt: atgC.clone().addScaledVector(fA.T, -2) },
-    { L: 10.45, pos: atgC.clone().addScaledVector(side, 300).add(new THREE.Vector3(-60, 120, 0)), tgt: atgC.clone().add(new THREE.Vector3(-30, 40, 0)) },
+    { L: 10.25, stop: true, pos: promoterC.clone().add(new THREE.Vector3(-150, 210, 640)), tgt: promoterC.clone().add(new THREE.Vector3(10, 120, 0)) },
+    { L: 10.7, stop: true, pos: polMid.clone().add(new THREE.Vector3(-210, 230, 720)), tgt: polMid.clone().add(new THREE.Vector3(-60, 90, 0)) },
     { L: 11, stop: true, pos: polStop.clone().add(new THREE.Vector3(-230, 250, 780)), tgt: polStop.clone().add(new THREE.Vector3(-70, 95, 0)) },
     { L: 11.4, pos: PORE.clone().add(new THREE.Vector3(-250, -1100, 900)), tgt: PORE.clone().add(new THREE.Vector3(0, -300, 0)) },
     { L: 11.65, pos: PORE.clone().add(new THREE.Vector3(60, -380, 60)), tgt: PORE.clone().add(new THREE.Vector3(0, 400, 0)) },
@@ -357,17 +392,26 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     dnaA.setOpacity(dnaVis); dnaB.setOpacity(dnaVis);
     histMat.userData.uniforms && setMaterialFade(histMat, 0, dnaVis);
 
+    // ---- transcription factors arrive and bind the promoter (they stay as the polymerase leaves)
+    for (const tf of FACTORS) {
+      // arrive once the camera has the promoter in view; all bound by the checkpoint at 10.25
+      const arrive = smoother(range(L, 10.09 + tf.delay * 0.6, 10.21 + tf.delay * 0.5));
+      tf.mesh.visible = arrive > 0.002 && dnaVis > 0.002;
+      if (!tf.mesh.visible) continue;
+      tf.mesh.position.copy(tf.bound).addScaledVector(tf.from, (1 - arrive) * 1.4);
+      tf.mesh.scale.setScalar(lerp(0.75, 1, arrive));
+      setMaterialFade(tf.mat, 0, Math.min(arrive * 1.6, 1) * dnaVis);
+    }
+
     // ---- transcription: polymerase lands at the TSS, then copies TSS -> POL_END
-    const polIn = smooth(range(L, 10.05, 10.35));
-    const copy = smoother(range(L, 10.3, 10.95)) + range(L, 11.05, 11.5) * 4; // keeps going (off the gene window) after the stop
-    const a = TSS + 2 + copy * (POL_END - TSS - 2);
-    const actNow = L < 10.05 ? -100 : a;
+    const polIn = smooth(range(L, 10.28, 10.45));
+    const actNow = L < 10.28 ? -100 : actAt(L);
     pol.visible = polIn > 0.002 && L < 11.6;
     if (pol.visible) {
       posePolymerase(Math.min(actNow, NBP - 4));
       pol.scale.setScalar(lerp(0.6, 1, smooth(polIn)));
       const polFade = polIn * (1 - smooth(range(L, 11.2, 11.5)));
-      setMaterialFade(polMat, lerp(0.15, 0.55, smooth(range(L, 10.4, 10.9))), polFade);
+      setMaterialFade(polMat, lerp(0.15, 0.55, smooth(range(L, 10.5, 10.9))), polFade);
     }
     // update the bubble region only when it moved
     if (Math.abs(actNow - lastAct) > 1e-3) {
@@ -380,7 +424,7 @@ export function createNanoWorld({ nano, envTex, aspect }) {
     }
 
     // ---- mRNA
-    const made = L < 10.3 ? 0 : Math.max(0, Math.floor(actNow - TSS)); // nucleotides synthesised so far
+    const made = L < 10.45 ? 0 : Math.max(0, Math.floor(actNow - TSS)); // nucleotides synthesised so far
     const release = smooth(range(L, 11.2, 11.55));
     // after release the 5' end travels the export path: through the pore (12), then until AUG
     // sits in the ribosome's P site (13), then three nucleotides per codon read (13 -> 14)
@@ -529,10 +573,16 @@ export function createNanoWorld({ nano, envTex, aspect }) {
   // ------------------------------------------------------------ label anchors
   function anchor(name) {
     if (name === 'gene') return bpCentre(TSS + 12).clone().add(new THREE.Vector3(0, 10, 0));
-    if (name === 'nucleosome') return H2.clone().add(new THREE.Vector3(0, 40, 0));
+    if (name === 'histone') return H2.clone().addScaledVector(A2.clone().normalize(), -30); // pink core, below the wraps
+    if (name === 'nucleosomeDNA') return wrap2[94].clone(); // outer edge of the wrap, against the background
     if (name.startsWith('coding')) { const i = ATG + Number(name.slice(6)); const b = SEQ[i]; return atomAt(new THREE.Vector3(), F[i], theta(i), strandAtoms(tpl, 'a', b).C1, 0.7); }
     if (name.startsWith('template')) { const i = ATG + Number(name.slice(8)); const b = COMPLEMENT[SEQ[i]]; return atomAt(new THREE.Vector3(), F[i], theta(i), strandAtoms(tpl, 'b', b).C1, 0.7); }
     if (name === 'polymerase') return polToWorld(PA.body);
+    if (name === 'factors') { const t = FACTORS[2]; return t.top.clone().applyQuaternion(t.mesh.quaternion).add(t.mesh.position); }
+    if (name === 'factorsUp') { const t = FACTORS[0]; return t.top.clone().applyQuaternion(t.mesh.quaternion).add(t.mesh.position); }
+    if (name === 'geneStart') return bpCentre(TSS).clone();
+    if (name === 'rnaHead') return rnaMesh.P[0] ?? new THREE.Vector3();
+    if (name === 'aheadTemplate') { const i = POL_END + 34; return atomAt(new THREE.Vector3(), F[i], theta(i), strandAtoms(tpl, 'b', COMPLEMENT[SEQ[i]]).P, 1); }
     if (name === 'rnaU') { // a U near the exit, in the coding region
       const P = rnaMesh.P; let k = CDS0 + 4; return P[k] ?? P[0];
     }

@@ -45,20 +45,24 @@ const gl = async () => page.evaluate(() => {
 if (mode === 'stills') {
   await open('capture=1&input=none');
   console.log('GPU:', await gl());
-  // story positions worth judging: the five stops and key in-between moments
-  const shots = [
-    [0, 's00-human'], [0.5, 'f00-to-arm'], [1, 's01-vessels'], [1.3, 'f01-dive'], [1.75, 'f01-lumen'],
-    [2, 's02-blood-flow'], [2.55, 'f02-to-cell'], [3, 's03-red-blood-cell'], [4, 's04-question-carrier'],
-    [4.3, 'f04-dive'], [4.47, 'f04-membrane'], [4.6, 'f04-crowd'], [4.85, 'f04-arrive'], [5, 's05-haemoglobin'],
-    [5.5, 'f05-reveal'], [6, 's06-oxygen-binding'], [6.45, 'f06-unspool'], [7, 's07-sequence'], [8, 's08-question-one-change'],
-    [9, 's09-sickle'], [9.25, 'f09-rewind'], [9.5, 'f09-rewind2'], [9.7, 'f09-marrow'], [10, 's10-erythroblast'],
-    [10.35, 'f10-into-nucleus'], [10.55, 'f10-chromatin'], [10.75, 'f10-nucleosomes'], [11, 's11-dna'],
-    [12, 's12-question-pairing'], [13, 's13-base-pairs'], [13.4, 'f13-polymerase'], [13.7, 'f13-copying'], [14, 's14-transcription'],
-    [15, 's15-question-protein'], [15.3, 'f15-release'], [15.6, 'f15-to-pore'], [16, 's16-mrna-export'], [16.5, 'f16-assembly'],
-    [17, 's17-ribosome'], [18, 's18-question-codon'], [18.5, 'f18-elongation'], [19, 's19-translation'],
-    [19.3, 'f19-fold'], [19.55, 'f19-fold2'], [19.8, 'f19-assemble'], [20, 's20-dna-rna-protein'],
+  // every stop (named by its id, so names survive inserted stops), plus in-between frames
+  // given as [stop the fly-to arrives at, fraction of that fly-to, label]
+  const stops = await page.evaluate(() => window.presentation.stops.map((s) => s.id));
+  const at = (id) => stops.indexOf(id);
+  const between = [
+    ['vessels', 0.5, 'to-arm'], ['blood-flow', 0.3, 'dive'], ['blood-flow', 0.75, 'lumen'], ['red-blood-cell', 0.55, 'to-cell'],
+    ['haemoglobin', 0.3, 'dive'], ['haemoglobin', 0.47, 'membrane'], ['haemoglobin', 0.6, 'crowd'], ['haemoglobin', 0.85, 'arrive'],
+    ['haem-o2', 0.5, 'reveal'], ['sequence', 0.45, 'unspool'], ['erythroblast', 0.25, 'rewind'], ['erythroblast', 0.5, 'rewind2'],
+    ['erythroblast', 0.7, 'marrow'], ['dna', 0.35, 'into-nucleus'], ['dna', 0.55, 'chromatin'], ['dna', 0.75, 'nucleosomes'],
+    ['q-B2', 0.6, 'factors-arrive'], ['q-B3', 0.25, 'polymerase-lands'], ['q-B3', 0.6, 'copying'],
+    ['mrna-export', 0.3, 'release'], ['mrna-export', 0.6, 'to-pore'], ['ribosome', 0.5, 'assembly'], ['translation', 0.5, 'elongation'],
+    ['folding', 0.3, 'fold'], ['folding', 0.55, 'fold2'], ['folding', 0.8, 'assemble'],
   ];
-  const only = opt('only', null)?.split(',').map(Number);
+  const shots = [
+    ...stops.map((id, i) => [i, `stop-${id}`]),
+    ...between.map(([id, f, label]) => [at(id) - 1 + f, `fly-${id}-${label}`]),
+  ].sort((a, b) => a[0] - b[0]);
+  const only = opt('only', null)?.split(',').map(Number); // story positions (0-based S)
   const match = opt('match', null);
   for (const [s, name] of shots.filter(([v, n]) => (!only || only.includes(v)) && (!match || n.includes(match)))) {
     await page.evaluate((v) => { window.__capture.setS(v); for (let i = 0; i < 8; i++) window.__capture.step(1 / 30); }, s);

@@ -18,6 +18,7 @@ This gives the same glossy, protein-like surface as the real haemoglobin. The ov
 | tRNA | ≈ 70 Å L-shape | Anticodon at one end, CCA end carrying the amino acid at the other |
 | Nuclear pore complex | ≈ 1,000 Å ring, eight-fold | Central channel |
 | Histone octamer | ≈ 65 Å disc | DNA wraps around it ≈ 1.7 turns |
+| Transcription factors (two shapes) | TATA-box saddle ≈ 70 Å; smaller sequence-specific factor ≈ 50 Å | Each sits astride the helix through a DNA channel. They are placed on the real HBB promoter boxes: CACCC, CCAAT and TATA |
 
 Rebuild with `npm run build:machines`. The output is byte-identical on each rebuild.
 
