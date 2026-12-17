@@ -12,7 +12,9 @@
     <main>
       <section>
         <div class="preview" id="pad">
-          <div class="row"><span id="number">01</span> / 21 <output id="flight"></output></div>
+          <div class="row">
+            <span id="number">01</span> / <span id="total"></span> <output id="flight"></output>
+          </div>
           <h2 id="current"></h2>
           <div id="nextStop"></div>
           <output id="transform"></output>
@@ -92,6 +94,12 @@
           <button id="voice">Start voice</button>
         </div>
         <output id="speech">Voice off</output>
+        <details>
+          <summary>Background music</summary>
+          <label>Local audio file <input id="musicFile" type="file" accept="audio/*" /></label>
+          <audio id="music" controls loop hidden></audio>
+          <output id="musicStatus"></output>
+        </details>
         <div class="row"><output id="counts">0 events</output><button id="export">Save log</button></div>
       </aside>
     </main>

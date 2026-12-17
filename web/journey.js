@@ -1,22 +1,17 @@
-import { STOPS } from '../visual/src/story.js'
+import { STOPS, holdsStill } from '../visual/src/story.js'
+import { byCode, studentView } from '../visual/content/questions.mjs'
 
-// The scene owns stop order and prompts. These choices also serve the hands-up fallback.
-const options = {
-  'q-carrier': ['DNA', 'Haemoglobin', 'Glucose', 'Water'],
-  'q-one-change': ['No effect is possible', 'The protein always disappears', 'Its behaviour can change'],
-  'q-pairing': ['T A C C A C', 'A T G G T G', 'U A C C A C', 'C A C C A T'],
-  'q-protein-yet': ['Yes, inside the nucleus', 'Yes, on a ribosome', 'No, only RNA so far'],
-  'q-first-codon': ['Glycine', 'Methionine', 'Valine', 'Alanine'],
-}
-export const stops = STOPS.map(({ id, name, question }) => ({
+// Use the scene's order. No answer or screen-only figure in presenter state.
+export const stops = STOPS.map(({ id, name, qid, question, reveal }) => ({
   id,
   name,
-  question: question?.replaceAll('<br>', ' ').replaceAll(/ +/g, ' '),
-  options: options[id],
+  qid,
+  question,
+  reveal,
+  poll: qid ? { ...studentView(byCode(qid)), reveal: !!reveal } : null,
 }))
-export const questions = stops.filter((stop) => stop.question)
 export const current = (stage) => stops[stage - 1]
 export const label = (option, i) => 'ABCD'[i] + '   ' + option
 export function projection(state) {
-  return { ...state, frozen: state.frozen || !!current(state.stage).question }
+  return { ...state, frozen: state.frozen || holdsStill(current(state.stage)) }
 }

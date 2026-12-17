@@ -52,7 +52,8 @@ export async function local(test, args = []) {
     assert.deepEqual(errors, [])
     console.log('PASS · no external requests or page errors observed')
   } finally {
-    await browser?.close()
     server.close()
+    server.closeAllConnections()
+    await browser?.close()
   }
 }

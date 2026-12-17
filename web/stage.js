@@ -1,24 +1,12 @@
-import { current, label } from './journey.js'
-
 const el = (id) => document.getElementById(id)
 const channel = new BroadcastChannel('stage-' + location.hash.slice(1))
 const send = (data) => channel.postMessage(data)
 let stage, link, shown
 function overlay() {
-  const stop = current(stage)
-  const invite = stage === 1 || stop.question ? link : null
-  const tag = stage + ':' + invite
-  if (shown === tag) return
-  shown = tag
-  el('answer').hidden = !stop.question && !invite
+  const invite = stage === 1 || window.presentation.state().question ? link : null
+  if (shown === invite) return
+  shown = invite
   el('join').hidden = !invite
-  el('choices').replaceChildren(
-    ...(stop.options ?? []).map((option, i) => {
-      const row = document.createElement('div')
-      row.textContent = label(option, i)
-      return row
-    }),
-  )
   if (invite) {
     const qr = qrcode(0, 'M')
     qr.addData(link)
@@ -78,9 +66,11 @@ try {
     const change = stage !== data.state.stage
     stage = data.state.stage
     link = data.link
+    // Keep the card still when the QR disappears at reveal or during an outage.
+    document.body.classList.toggle('withQR', data.roomOpen)
     window.presentation.applyState(data.state)
     if (window.presentation.state().transitioning) {
-      el('answer').hidden = true
+      el('join').hidden = true
       shown = null
     } else if (change) arrived()
     else overlay()

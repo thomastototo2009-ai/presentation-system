@@ -40,6 +40,8 @@ export function start(
   for (const path of [
     'models/hand_landmarker.task',
     'models/en-us-0.15.tar.gz',
+    'visual/content/questions.json',
+    'visual/content/questions.mjs',
     'visual/vendor/three/build/three.module.js',
     mounts['/qr/'] + 'qrcode.js',
     mounts['/vosk/'] + 'vosk.js',

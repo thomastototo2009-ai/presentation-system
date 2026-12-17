@@ -31,18 +31,24 @@ await local(async (p) => {
     requestAnimationFrame(sample)
   })
   const arrive = async (n) => {
+    const stop = stops[n - 1]
     await stage.waitForFunction(
       (n) => window.presentation.state().s === n - 1 && !window.presentation.state().transitioning,
       n,
     )
     await p.waitForFunction(() => document.querySelector('#flight').textContent !== 'In flight')
     const actual = await stage.evaluate(() => window.presentation.state())
-    assert.equal(actual.id, stops[n - 1].id)
-    assert.equal(actual.frozen, !!stops[n - 1].question)
-    assert.equal(await stage.locator('#choices div').count(), stops[n - 1].options?.length ?? 0)
+    assert.equal(actual.id, stop.id)
+    assert.equal(actual.stop, n - 1)
+    assert.equal(actual.frozen, !!stop.qid)
+    assert.equal(actual.reveal, !!stop.reveal)
+    const card = stage.locator('.choice[style*="opacity: 1;"]')
+    assert.equal(await card.locator('.opt').count(), stop.qid ? 4 : 0)
+    assert.equal(await card.locator('.correct').count(), stop.reveal ? 1 : 0)
+    assert.equal(await stage.locator('#choices').count(), 0)
     assert.equal(await stage.isVisible('#join'), false)
   }
-  const run = process.env.QUICK ? 6 : 21
+  const run = process.env.QUICK ? 7 : stops.length
   for (let n = 2; n <= run; n++) {
     await p.keyboard.press('n')
     await p.keyboard.press('n')
@@ -66,9 +72,9 @@ await local(async (p) => {
     }
   })
   console.log('Chrome RAF during journey with simulated devices', fps)
-  if (run === 21) {
+  if (run === stops.length) {
     await p.keyboard.press('n')
-    assert.equal(await p.textContent('#number'), '21')
+    assert.equal(await p.textContent('#number'), String(stops.length))
   }
   await p.click('#voice')
   await p.click('#camera')
@@ -79,6 +85,9 @@ await local(async (p) => {
       postMessage() {
         let t = performance.now()
         window.feed = (data, n) => {
+          // A real flight can take longer than the preceding synthetic clip.
+          // Start each burst on the current camera clock, preserving gaps.
+          t = Math.max(t, performance.now() - 100)
           for (let i = 0; i < n; i++) this.onmessage({ data: { ...data, time: (t += 100) } })
         }
       }

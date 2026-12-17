@@ -1,6 +1,7 @@
 import { current, projection } from './journey.js'
+import './music.js'
 import { answering } from './room.js'
-import { initial, apply, keys } from './controls.js'
+import { initial, apply, keys, last } from './controls.js'
 import { Gestures } from './gestures.js'
 import { indicators } from './diagnostics.js'
 import { camera } from './camera.js'
@@ -22,15 +23,18 @@ let state = initial,
   pointer,
   alive = 0
 let flight = 0,
-  link = null
+  link = null,
+  roomOpen = false
 function publish() {
-  channel.postMessage({ state: projection(state), link })
+  channel.postMessage({ state: projection(state), link, roomOpen })
 }
-const moveRoom = answering((url) => {
-  if (link === url) return
+const moveRoom = answering((url, open) => {
+  if (link === url && roomOpen === open) return
+  roomOpen = open
   link = url
   publish()
 })
+el('total').textContent = last
 function render() {
   const stop = current(state.stage)
   el('number').textContent = String(state.stage).padStart(2, '0')
@@ -38,7 +42,13 @@ function render() {
   el('nextStop').textContent = current(state.stage + 1)
     ? 'Next  ·  ' + current(state.stage + 1).name
     : 'End of journey'
-  el('flight').textContent = flight ? 'In flight' : stop.question ? 'Question · view held' : ''
+  el('flight').textContent = flight
+    ? 'In flight'
+    : stop.question
+      ? 'Question · view held'
+      : stop.reveal
+        ? 'Answer · view held'
+        : ''
   el('transform').textContent =
     'Zoom ' +
     Math.round(state.scale * 100) +
@@ -51,10 +61,7 @@ render()
 function dispatch(source, action) {
   const direction = action[0] === 'next' ? 1 : action[0] === 'previous' ? -1 : 0
   if (direction && direction === flight) return
-  if (
-    (current(state.stage).question || flight) &&
-    ['rotate', 'pan', 'zoom', 'reset'].includes(action[0])
-  )
+  if ((current(state.stage).poll || flight) && ['rotate', 'pan', 'zoom', 'reset'].includes(action[0]))
     return
   const next = apply(state, action)
   if (next === state) return
@@ -67,7 +74,8 @@ function dispatch(source, action) {
     gestures.locked = true
   state = next
   if (direction && alive) flight = direction
-  moveRoom(state.stage)
+  // Close voting on departure. Never release a key while the audience is still in flight.
+  if (direction) moveRoom(flight ? null : current(state.stage).poll)
   render()
   publish()
   const name = action[0] === 'zoom' ? (action[1] > 1 ? 'zoom in' : 'zoom out') : action[0]
@@ -133,6 +141,7 @@ channel.onmessage = ({ data }) => {
     el('cadence').textContent = fps.toFixed(1) + ' fps · ' + width + ' × ' + height
     rendering.push({ ms: Math.round(performance.now()), stage: state.stage, ...data.render })
   }
+  if (data.arrived === state.stage) moveRoom(current(state.stage).poll)
   if (data.arrived === state.stage || data.failed) {
     flight = 0
     render()

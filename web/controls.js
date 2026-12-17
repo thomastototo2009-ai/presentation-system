@@ -46,7 +46,7 @@ export const keys = {
   f: ['freeze'],
   u: ['resume'],
 }
-export const last = 21
+export const last = 38
 const home = { yaw: 0, pitch: 0, x: 0, y: 0, scale: 1 }
 export const initial = { ...home, stage: 1, frozen: false }
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))

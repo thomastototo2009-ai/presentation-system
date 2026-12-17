@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Gestures, hand, pose, cameraPose } from '../web/gestures.js'
 import { points, roof, raw } from './hands.js'
-import { apply, initial, commands, speech, keys } from '../web/controls.js'
+import { apply, initial, commands, speech, keys, last } from '../web/controls.js'
 
 function rig() {
   const g = new Gestures(),
@@ -109,7 +109,7 @@ test('backup coverage, freeze, stage boundaries, reset and zoom limits', () => {
   for (const a of Object.values(keys)) if (a[0] !== 'resume') assert.equal(apply(frozen, a), frozen)
   assert.deepEqual(apply(frozen, keys.u), initial)
   assert.equal(apply(initial, keys.p), initial)
-  const end = { ...initial, stage: 21 }
+  const end = { ...initial, stage: last }
   assert.equal(apply(end, keys.n), end)
   assert.equal(apply(end, ['zoom', 100]).scale, 3)
   assert.equal(apply(end, ['zoom', 0.001]).scale, 0.45)
